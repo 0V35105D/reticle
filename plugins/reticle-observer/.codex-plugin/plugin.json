@@ -15,6 +15,7 @@
     "shortDescription": "Hook-driven continuous skill improvement",
     "developerName": "0V35105D",
     "category": "Developer Tools",
+    "logo": "./assets/icon.png",
     "capabilities": [
       "Interactive",
       "Write"

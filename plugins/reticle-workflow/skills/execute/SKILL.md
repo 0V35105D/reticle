@@ -2,6 +2,9 @@
 name: execute
 description: Use after a plan is approved to implement tasks solo or via subagents. Skip for open-ended discovery, planning, or trivial 1-line edits. Enforces pre-flight checks, 2-round review caps, and verified closeouts.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, execution, subagents, review]
 ---
 
 # Execute

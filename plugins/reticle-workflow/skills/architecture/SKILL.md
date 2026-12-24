@@ -2,6 +2,9 @@
 name: architecture
 description: Use when designing module boundaries, auditing codebases for shallow wrappers, or recording ADRs. Skip for routine bugfixes or single-function edits. Focuses on deep modules, seams, and domain vocabulary.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, architecture, modules, adr]
 ---
 
 # Architecture

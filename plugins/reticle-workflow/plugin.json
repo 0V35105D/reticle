@@ -1,5 +1,7 @@
 {
   "name": "reticle-workflow",
+  "version": "0.1.0",
+  "logo": "assets/icon.png",
   "author": {
     "name": "0V35105D",
     "url": "https://github.com/0V35105D"

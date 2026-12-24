@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit, manifest, budget, and privacy tests
+        run: python3 -m unittest discover -s evals -v
+      - name: Verify no bytecode directories under plugins
+        run: test -z "$(find plugins -type d -name __pycache__)"

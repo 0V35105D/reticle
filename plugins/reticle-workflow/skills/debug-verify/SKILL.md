@@ -2,6 +2,9 @@
 name: debug-verify
 description: Use when investigating bugs, flaky tests, or verifying fixes before closeout. Skip for greenfield design or pure prose edits. Enforces root-cause probes, isolated test instances, and empirical checks.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, debugging, verification, testing]
 ---
 
 # Debug & Verify

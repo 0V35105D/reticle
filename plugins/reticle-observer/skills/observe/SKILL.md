@@ -2,6 +2,9 @@
 name: observe
 description: Log recurring agent friction, review open skill observations, or stage updates. Load on demand only — SessionStart handles startup awareness.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [observer, skills, hooks, telemetry]
 ---
 
 # Observe

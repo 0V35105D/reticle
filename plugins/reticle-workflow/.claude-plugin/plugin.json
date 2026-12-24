@@ -9,5 +9,6 @@
   "homepage": "https://github.com/0V35105D/reticle",
   "repository": "https://github.com/0V35105D/reticle",
   "license": "MIT",
+  "icon": "./assets/icon.png",
   "skills": "./skills/"
 }

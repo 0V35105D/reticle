@@ -2,6 +2,9 @@
 name: tdd
 description: Use when implementing code changes or bugfixes with tests. Skip for throwaway spikes or pure prose edits. Enforces seam-first red-green-refactor, sandboxes side effects before RED, and rejects tautological tests.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, testing, tdd, verification]
 ---
 
 # Test-Driven Development

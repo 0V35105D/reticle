@@ -93,8 +93,10 @@ class TestReticleBundle(unittest.TestCase):
             self.assertEqual(ag["name"], plugin)
             self.assertEqual(cc["version"], entry["version"])
             self.assertEqual(cx["version"], entry["version"])
+            self.assertEqual(ag["version"], entry["version"])
             self.assertEqual(cc["license"], "MIT")
             self.assertEqual(cx["license"], "MIT")
+            self.assertTrue((pdir / "assets" / "icon.png").is_file(), f"missing icon in {plugin}")
 
     def test_privacy_and_boilerplate_hygiene(self) -> None:
         targets: list[Path] = [
@@ -102,12 +104,13 @@ class TestReticleBundle(unittest.TestCase):
             REPO_ROOT / "LICENSE",
             REPO_ROOT / "evals" / "README.md",
         ]
+        binary_suffixes = {".pyc", ".png", ".jpg", ".jpeg", ".webp", ".ico"}
         for sub in (".claude-plugin", "plugins"):
             targets.extend(
                 p for p in (REPO_ROOT / sub).rglob("*")
                 if p.is_file()
                 and "__pycache__" not in p.parts
-                and p.suffix != ".pyc"
+                and p.suffix.lower() not in binary_suffixes
                 and not ("evals" in p.parts and "results" in p.parts)
             )
 

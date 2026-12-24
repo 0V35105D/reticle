@@ -2,6 +2,9 @@
 name: discover
 description: Use before building, when asked to brainstorm, or when grilling design decisions. Separates open-first brainstorming from single-batch grilling with recommended defaults and non-code sizing.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, brainstorming, discovery, design]
 ---
 
 # Discover

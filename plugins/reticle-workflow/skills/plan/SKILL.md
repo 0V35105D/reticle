@@ -2,6 +2,9 @@
 name: plan
 description: Use after requirements are clear to author implementation specs and execution plans (Markdown plus optional HTML decision questionnaires). Skip for 1-file edits or unrelated end-user docs.
 license: MIT
+metadata:
+  author: 0V35105D
+  tags: [workflow, planning, specs, html]
 ---
 
 # Plan
