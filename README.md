@@ -2,7 +2,7 @@
 
 Reticle is a clean-room, MIT-licensed agent skill bundle for Claude Code, Antigravity, and Codex CLI. It follows three design principles: measured results over claims, structural hooks over louder prose, and strict Turn-0 token budgets.
 
-> **Release `v0.1.0`:** 7/7 skills score Grade A on static quality checks, 16/16 Python standard library tests pass, and both plugins have zero external runtime dependencies.
+> **Release `v0.1.0`:** 7/7 skills score Grade A on static quality checks, 17/17 Python standard library tests pass, and both plugins have zero external runtime dependencies.
 
 ## Acknowledgments and prior art
 
@@ -75,6 +75,26 @@ agy plugin install ./plugins/reticle-workflow
 agy plugin install ./plugins/reticle-observer
 ```
 
+#### Antigravity hosts with their own profile (T3 Code)
+
+`agy plugin list` only reports `~/.gemini/config/plugins/`. A host that starts `agy acp --gemini-dir <profile>` loads plugins from `<profile>/config/plugins/` instead, so Reticle's skills, `SessionStart` hook, and `PreToolUse` guard are all missing there even while `agy plugin list` shows both plugins enabled. T3 Code does this: it keeps one profile per Antigravity provider instance under `~/.t3/userdata/providers/antigravity/`, links your skills, rules, `AGENTS.md`, `GEMINI.md`, and `mcp_config.json` into it, and leaves `config/plugins/` empty. `agy plugin` commands act on `~/.gemini` (`agy plugin list` ignores `GEMINI_HOME`), so installing with them never reaches a host profile.
+
+Check the profile your host uses (an empty or missing Reticle entry means that host cannot see the plugin):
+
+```bash
+ls ~/.t3/userdata/providers/antigravity/*/config/plugins
+```
+
+Until the host loads plugins from its profile, symlink the plugin folders into that directory, then start a new thread so a fresh `agy acp` process picks them up. A plugin with no entry in the profile's `config/config.json` is enabled by default.
+
+```bash
+profile=$(echo ~/.t3/userdata/providers/antigravity/*/)   # one match per provider instance
+ln -s "$PWD/plugins/reticle-workflow" "$profile/config/plugins/reticle-workflow"
+ln -s "$PWD/plugins/reticle-observer" "$profile/config/plugins/reticle-observer"
+```
+
+Verified with `agy` 1.6.4 over ACP against a scratch profile laid out like T3 Code's: with `config/plugins/` empty no Reticle skill is offered, and with the symlinks in place the six workflow skills plus `observe` are offered and both hooks run (`SessionStart` on the first prompt, `PreToolUse` before `run_command`). The hooks exit `0` and fail open, so a host that cannot see the plugin shows no error, only missing behavior.
+
 ### Codex CLI
 
 Add the marketplace from GitHub and install the plugins with the Codex CLI:
@@ -108,7 +128,7 @@ This table summarizes every verification suite run against `reticle-workflow` an
 
 | Check | Result | Notes |
 |---|---|---|
-| Standard library unit and contract tests (`evals/`) | **16/16 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts. |
+| Standard library unit and contract tests (`evals/`) | **17/17 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts. |
 | `claude plugin validate` | **3/3 PASS (0 warnings)** | Marketplace and both plugins pass with zero `ICON_MISSING` warnings. |
 | `agy plugin validate` | **PASS** | `reticle-workflow --strict` exits `0` (`0` warnings); `reticle-observer` exits `0` (1 expected note that Claude's `hooks/hooks.json` is ignored in favor of root `hooks.json`). |
 | `skillevaluator pii-scan` | **PASS** | Scans for personally identifiable information (PII): `7/7` workflow checks, `2/2` observer checks. |
