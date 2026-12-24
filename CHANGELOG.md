@@ -2,6 +2,12 @@
 
 This file documents notable changes to Reticle.
 
+## [Unreleased]
+
+### Fixed
+
+- Removed the unused `reticle-observer` `.codex/hooks.json`. Codex loads `hooks/hooks.json`, and the README now says so and tells Codex users to review and trust the hooks with `/hooks`.
+
 ## [0.1.0] - 2026-12-24
 
 Initial public release of the clean-room MIT, multi-harness Reticle plugin bundle.
