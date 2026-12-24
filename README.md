@@ -85,7 +85,7 @@ codex plugin add reticle-workflow@reticle
 codex plugin add reticle-observer@reticle
 ```
 
-If you installed `reticle-observer`, start Codex and run `/hooks` to review and trust its `SessionStart` and `PreToolUse` hooks. Codex skips untrusted plugin hooks, so the startup summary and command guard stay inactive until you do.
+If you installed `reticle-observer`, start Codex and run `/hooks` to review and trust its `SessionStart`, `SubagentStart`, and `PreToolUse` hooks. Codex skips untrusted plugin hooks, so the startup summary and command guard stay inactive until you do.
 
 ## Multi-harness layout
 
@@ -93,7 +93,7 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 
 - **Claude Code**: `.claude-plugin/marketplace.json`, `plugins/plugin_name/.claude-plugin/plugin.json`, and `hooks/hooks.json`
 - **Antigravity (`agy`)**: `plugins/plugin_name/plugin.json` and root `hooks.json`
-- **Codex CLI**: `plugins/plugin_name/.codex-plugin/plugin.json` and `hooks/hooks.json` (shared with Claude Code)
+- **Codex CLI**: `plugins/plugin_name/.codex-plugin/plugin.json` and `hooks/hooks.json` (shared with Claude Code). For `reticle-observer`, the manifest's `hooks` list also loads `hooks/codex-subagent-hooks.json`, which adds the Codex-only `SubagentStart` hook.
 
 ## Verification and evaluation scores
 

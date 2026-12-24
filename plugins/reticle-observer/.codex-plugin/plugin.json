@@ -10,6 +10,10 @@
   "repository": "https://github.com/0V35105D/reticle",
   "license": "MIT",
   "skills": "./skills/",
+  "hooks": [
+    "./hooks/hooks.json",
+    "./hooks/codex-subagent-hooks.json"
+  ],
   "interface": {
     "displayName": "Reticle Observer",
     "shortDescription": "Hook-driven continuous skill improvement",

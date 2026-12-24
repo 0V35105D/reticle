@@ -98,6 +98,24 @@ class TestReticleBundle(unittest.TestCase):
             self.assertEqual(cx["license"], "MIT")
             self.assertTrue((pdir / "assets" / "icon.png").is_file(), f"missing icon in {plugin}")
 
+    def test_codex_manifest_hooks_cover_subagents(self) -> None:
+        pdir = REPO_ROOT / "plugins" / "reticle-observer"
+        cx = json.loads((pdir / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        hook_paths = cx["hooks"]
+        # A manifest `hooks` entry replaces Codex's default hooks/hooks.json, so list it too.
+        self.assertIn("./hooks/hooks.json", hook_paths)
+        commands: dict[str, list[str]] = {}
+        for rel in hook_paths:
+            self.assertTrue(rel.startswith("./") and ".." not in rel, rel)
+            hook_file = pdir / rel
+            self.assertTrue(hook_file.is_file(), rel)
+            for event, groups in json.loads(hook_file.read_text(encoding="utf-8"))["hooks"].items():
+                for group in groups:
+                    commands.setdefault(event, []).extend(h["command"] for h in group["hooks"])
+        self.assertEqual(set(commands), {"SessionStart", "PreToolUse", "SubagentStart"})
+        self.assertEqual(len(commands["SubagentStart"]), 1)
+        self.assertIn("--event subagent-start", commands["SubagentStart"][0])
+
     def test_privacy_and_boilerplate_hygiene(self) -> None:
         targets: list[Path] = [
             REPO_ROOT / "README.md",

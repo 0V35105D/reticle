@@ -299,6 +299,19 @@ class TestMultiHarnessHooks(unittest.TestCase):
         data_ag = json.loads(res_ag.stdout)
         self.assertIn("Reticle observer", data_ag["injectSteps"][0]["systemMessage"]["systemMessage"])
 
+    def test_subagent_start_emits_subagent_context(self) -> None:
+        # Codex runs SubagentStart, not SessionStart, when it spawns a native subagent.
+        for src in ("", "compact"):
+            res = _run(
+                [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "subagent-start", "--workspace", str(self.ws)],
+                stdin=json.dumps({"hook_event_name": "SubagentStart", "agent_id": "a1", "agent_type": "default", "source": src}),
+            )
+            self.assertEqual(res.returncode, 0)
+            out = json.loads(res.stdout)["hookSpecificOutput"]
+            self.assertEqual(out["hookEventName"], "SubagentStart")
+            self.assertIn("Reticle observer: 0 open", out["additionalContext"])
+            self.assertNotIn("post-compaction", out["additionalContext"])
+
     def test_pre_tool_use_allow_and_deny_per_agent(self) -> None:
         for agent in ("claude", "codex"):
             allow = _run(

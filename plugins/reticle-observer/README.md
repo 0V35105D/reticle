@@ -3,6 +3,7 @@
 Keeps a local log of recurring agent friction so you can improve your skills from evidence. It has three parts:
 
 - **`SessionStart` hook**: on startup or resume, tells the agent how many observations are open or parked and whether a review is due. After compaction, it gives only the open count.
+- **`SubagentStart` hook (Codex only)**: gives each native Codex subagent the same startup summary. Codex runs `SubagentStart` instead of `SessionStart` for subagents.
 - **`PreToolUse` hook**: blocks shell commands that run `pkill -f` or `killall`, which can kill the agent's own shell or unrelated processes. If the hook hits an internal error, it lets the command through.
 - **`observe` skill**: logs observations, reviews open ones, and stages skill edits for your approval.
 
@@ -29,7 +30,7 @@ python3 scripts/reticle_obs.py scan --brief
    ```
 
    For older versions, Antigravity, or Codex CLI, follow the [installation steps](https://github.com/0V35105D/reticle#installation).
-3. **Codex only:** run `/hooks`, then review and trust both hooks. Codex skips them until you do.
+3. **Codex only:** run `/hooks`, then review and trust all three hooks. Codex skips them until you do, and asks again after an update that changes a hook or its script.
 
 ### Optional settings
 

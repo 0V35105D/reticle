@@ -3,7 +3,7 @@
 
 Supports:
   --agent claude | antigravity | codex
-  --event session-start | pre-tool-use
+  --event session-start | subagent-start | pre-tool-use
 
 Fail-open by design: internal errors exit 0 with empty output so a hook issue
 never blocks a session. Zero external dependencies (Python 3 stdlib only).
@@ -500,16 +500,17 @@ def _read_stdin_json() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _emit_session_start(agent: str, msg: str) -> None:
+def _emit_session_start(agent: str, msg: str, event_name: str = "SessionStart") -> None:
     if agent == "antigravity":
         payload = {"injectSteps": [{"systemMessage": {"systemMessage": msg}}]}
     else:
-        payload = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": msg}}
+        payload = {"hookSpecificOutput": {"hookEventName": event_name, "additionalContext": msg}}
     sys.stdout.write(json.dumps(payload) + "\n")
 
 
-def _handle_session_start(agent: str, payload: dict, workspace: Path) -> int:
-    source = str(payload.get("source") or "").strip().lower()
+def _handle_session_start(agent: str, payload: dict, workspace: Path, event_name: str = "SessionStart") -> int:
+    # SubagentStart carries no `source`; ignore any stray value so subagents always get the full summary.
+    source = str(payload.get("source") or "").strip().lower() if event_name == "SessionStart" else ""
     summary = reticle_obs.scan_summary(workspace)
     c = summary["counts"]
     script = SCRIPT_DIR / "reticle_obs.py"
@@ -526,7 +527,7 @@ def _handle_session_start(agent: str, payload: dict, workspace: Path) -> int:
             f"Reticle observer: {c['open']} open, {c['parked']} parked, last review {summary['last_review']}{due}{staged}.\n"
             f'Log/review on demand (no Turn-0 skill load needed): `python3 "{script}" scan --brief | scan --entry <id> | scan --skill <name> | new | set <id> | doctor`'
         )
-    _emit_session_start(agent, msg)
+    _emit_session_start(agent, msg, event_name)
     return 0
 
 
@@ -565,7 +566,7 @@ def _handle_pre_tool_use(agent: str, payload: dict, workspace: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Multi-harness hook adapter for reticle-observer.")
     parser.add_argument("--agent", required=True, choices=("claude", "antigravity", "codex"))
-    parser.add_argument("--event", required=True, choices=("session-start", "pre-tool-use"))
+    parser.add_argument("--event", required=True, choices=("session-start", "subagent-start", "pre-tool-use"))
     parser.add_argument("--workspace", default=None)
     args = parser.parse_args(argv)
 
@@ -574,6 +575,8 @@ def main(argv: list[str] | None = None) -> int:
         workspace = reticle_obs.resolve_workspace(args.workspace)
         if args.event == "session-start":
             return _handle_session_start(args.agent, payload, workspace)
+        if args.event == "subagent-start":
+            return _handle_session_start(args.agent, payload, workspace, "SubagentStart")
         return _handle_pre_tool_use(args.agent, payload, workspace)
     except Exception:
         # Fail open so a hook defect never blocks an agent session.
