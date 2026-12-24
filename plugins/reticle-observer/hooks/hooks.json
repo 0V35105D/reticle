@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/reticle_hook.py\" --agent claude --event session-start",
+            "command": "python3 -B \"${CLAUDE_PLUGIN_ROOT}/scripts/reticle_hook.py\" --agent claude --event session-start",
             "timeout": 5
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/reticle_hook.py\" --agent claude --event pre-tool-use",
+            "command": "python3 -B \"${CLAUDE_PLUGIN_ROOT}/scripts/reticle_hook.py\" --agent claude --event pre-tool-use",
             "timeout": 5
           }
         ]

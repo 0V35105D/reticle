@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "python3 ./scripts/reticle_hook.py --agent antigravity --event session-start",
+        "command": "python3 -B ./scripts/reticle_hook.py --agent antigravity --event session-start",
         "timeout": 5
       }
     ],
@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ./scripts/reticle_hook.py --agent antigravity --event pre-tool-use",
+            "command": "python3 -B ./scripts/reticle_hook.py --agent antigravity --event pre-tool-use",
             "timeout": 5
           }
         ]

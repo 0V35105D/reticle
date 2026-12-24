@@ -62,7 +62,7 @@ python3 "<scripts>/reticle_obs.py" doctor
 
 ## 4. Reviewing & Staging Updates
 
-1. **Read full bodies** (`scan --entry <id>`) — never judge, resolve, or dismiss from titles alone.
+1. **Read full bodies** (`scan --entry <id>`) — do not triage, resolve, or dismiss from titles alone.
 2. **Stage, never edit live skills silently:** Write proposed skill edits as staged copies under `<workspace>/skill-updates/<YYYY-MM-DD>/` with a short summary for user approval. Check `realpath` before branching any git checkout that live installs symlink into (use a `git worktree` if linked).
 3. **Update status in the same turn** you apply, decline, park, or supersede an observation.
 4. **Surface briefly:** Group open observations by target skill with one line each, default to log-and-defer, and keep recommendations minimal.

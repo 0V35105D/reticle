@@ -1,6 +1,6 @@
 ---
 name: discover
-description: Clarify intent before building. Separates open-ended brainstorming from single-batch grilling with recommended defaults, a rigor knob, and non-code sizing.
+description: Use before building, when asked to brainstorm, or when grilling design decisions. Separates open-first brainstorming from single-batch grilling with recommended defaults and non-code sizing.
 license: MIT
 ---
 
@@ -17,7 +17,7 @@ Find out what the user actually wants — and why — before writing specs, plan
 
 ## 2. Brainstorm Mode (Open First)
 
-1. Start with **one open question** that surfaces the user's own examples, taste, or governing constraint before proposing a shortlist.
+1. Start with **one open question** that surfaces the user's own examples, taste, or governing constraint — do not propose candidate names, directions, or a numbered shortlist yet.
 2. Only after the user gives at least one anchor or says *"give me options"*, offer **3–5 crisp directions** with honest trade-offs — not a 10-item menu.
 3. Once ideas converge, announce the switch to **Grill** (or `plan`) to lock the remaining choices.
 

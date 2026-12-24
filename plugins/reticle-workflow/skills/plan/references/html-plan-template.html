@@ -221,13 +221,14 @@
   const copyBtn = document.getElementById("copy-btn");
 
   function updateReply() {
-    const names = [...new Set([...document.querySelectorAll('#decisions input[type="radio"]')].map((el) => el.name))];
-    const picks = names.map((n) => {
-      const checked = document.querySelector(`input[name="${n}"]:checked`);
-      return `${n}=${checked ? checked.value : "?"}`;
+    const groups = new Map();
+    document.querySelectorAll('#decisions input[type="radio"]').forEach((el) => {
+      if (!groups.has(el.name)) groups.set(el.name, "?");
+      if (el.checked) groups.set(el.name, el.value);
     });
+    const picks = [...groups.entries()].map(([name, val]) => name + "=" + val);
     const extra = notes.value.trim();
-    out.value = `Approved ${plan} with decisions: ${picks.join(", ")}.` + (extra ? `\nNotes: ${extra}` : "");
+    out.value = "Approved " + plan + " with decisions: " + picks.join(", ") + "." + (extra ? "\nNotes: " + extra : "");
   }
 
   document.querySelectorAll('#decisions input[type="radio"]').forEach((el) => el.addEventListener("change", updateReply));
