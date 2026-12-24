@@ -1,21 +1,22 @@
 # Changelog
 
-All notable changes to Reticle are documented in this file.
+This file documents notable changes to Reticle.
 
 ## [0.1.0] - 2026-12-24
 
 Initial public release of the clean-room MIT, multi-harness Reticle plugin bundle.
 
 ### Added
+
 - **`reticle-workflow` plugin** (6 skills):
-  - `discover` — open-first brainstorming and single-batch grilling with recommended defaults, rigor knob, and non-code sizing.
-  - `plan` — harness-neutral `docs/specs/` and `docs/plans/` contracts with dated baselines, shared-file maps, and optional self-contained HTML decision questionnaires (`references/html-plan-template.html`).
-  - `execute` — solo/subagent execution, pre-flight conflict/symlink/tool checks, 2-round review cap, and concise closeouts.
-  - `tdd` — seam-first red-green-refactor with side-effect sandboxing before RED.
-  - `debug-verify` — root-cause debugging and 10-point empirical verification checklist.
-  - `architecture` — deep modules, seams, design-it-twice, `CONTEXT.md`/ADRs, and deepening audits.
-- **`reticle-observer` plugin** (`observe` skill + stdlib Python CLI & hooks):
-  - `scripts/reticle_obs.py` — 19-field observation-log compatible CLI (`scan`, `new`, `set`, `archive`, `doctor`) with BOM/CRLF handling, atomic ID claims, `.id-floor`, and stale archival sweep.
-  - `scripts/reticle_hook.py` — fail-open adapter for Claude Code, Antigravity, and Codex (`SessionStart` compact awareness + command-position-only `pkill -f`/`killall` guard + opt-in fullscreen capture guard), invoked with `python3 -B` and `sys.dont_write_bytecode = True`.
-- **Multi-harness manifests & icons:** `.claude-plugin/`, `.codex-plugin/`, and root Antigravity `plugin.json` + `hooks.json` with `512×512` PNG icons for both plugins.
-- **Verification & CI:** stdlib test suite (`evals/`), 6-case `claude plugin eval` behavioral ablation suite, keyless GitHub Actions workflow (`.github/workflows/ci.yml`), and HTML plan preview asset (`docs/assets/html-plan-preview.png`).
+  - `discover`: open-first brainstorming and single-batch grilling with recommended defaults, rigor knob, and non-code sizing.
+  - `plan`: harness-neutral `docs/specs/` and `docs/plans/` contracts with dated baselines, shared-file maps, and optional self-contained HTML decision questionnaires (`references/html-plan-template.html`).
+  - `execute`: solo or subagent execution, pre-flight conflict, symlink, and tool checks, 2-round review cap, and concise closeouts.
+  - `tdd`: seam-first red-green-refactor with side-effect sandboxing before RED.
+  - `debug-verify`: root-cause debugging and 10-point empirical verification checklist.
+  - `architecture`: deep modules, seams, design-it-twice, `CONTEXT.md`, Architecture Decision Records (ADRs), and deepening audits.
+- **`reticle-observer` plugin** (`observe` skill plus Python standard library CLI and hooks):
+  - `scripts/reticle_obs.py`: 19-field observation-log compatible CLI (`scan`, `new`, `set`, `archive`, `doctor`) with UTF-8 byte order mark (BOM) and CRLF handling, atomic ID claims, `.id-floor`, and stale archival sweep.
+  - `scripts/reticle_hook.py`: fail-open adapter for Claude Code, Antigravity, and Codex (`SessionStart` compact awareness, command-position-only `pkill -f` and `killall` guard, and opt-in fullscreen capture guard), invoked with `python3 -B` and `sys.dont_write_bytecode = True`.
+- **Multi-harness manifests and icons**: `.claude-plugin/`, `.codex-plugin/`, and root Antigravity `plugin.json` and `hooks.json` with `512×512` PNG icons for both plugins.
+- **Verification and continuous integration (CI)**: Python standard library test suite (`evals/`), 6-case `claude plugin eval` behavioral ablation suite, keyless GitHub Actions workflow (`.github/workflows/ci.yml`), and HTML plan preview asset (`docs/assets/html-plan-preview.png`).

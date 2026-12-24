@@ -1,28 +1,44 @@
-# Reticle Evals & Verification
+# Reticle evals and verification
 
-Automated test suites (Python 3 stdlib only):
+Reticle uses two verification layers: offline Python 3 standard library tests and optional large language model (LLM) behavioral ablation runs.
 
-- [`test_reticle_observer.py`](test_reticle_observer.py) — Observation CLI compatibility (all 19 frontmatter fields, BOM/CRLF, position-independent flags, atomic `.id-claims`/`.id-floor`, archival sweep, `set`, `doctor`), command-position-only shell guard precision (`pkill -f`/`killall`, opt-in fullscreen capture), and 3-harness hook JSON/exit contracts (`claude`, `antigravity`, `codex`) including fail-open handling.
-- [`test_reticle_bundle.py`](test_reticle_bundle.py) — Expected 7-skill roster, frontmatter/line limits (`<= 140` lines, `description <= 240` chars), combined Turn-0 token budget gate (`<= 2,000` estimated tokens), manifest consistency across all 3 harnesses, privacy/boilerplate hygiene scan, and HTML plan template contract checks.
+## Standard library test suites
 
-## Behavioral Ablation (`claude plugin eval`)
+Two `unittest` modules verify runtime compatibility, budgets, manifests, and privacy hygiene without external dependencies:
 
-Six self-contained LLM-graded A/B cases (`with-without`) live beside each plugin:
+- [`test_reticle_observer.py`](test_reticle_observer.py): Tests observation CLI compatibility (all 19 frontmatter fields, UTF-8 byte order mark (BOM) and CRLF tolerance, position-independent flags, atomic `.id-claims` and `.id-floor`, archival sweep, `set`, and `doctor`), command-position-only shell guard precision (`pkill -f`, `killall`, and opt-in fullscreen capture), and 3-harness hook JSON and exit contracts (`claude`, `antigravity`, and `codex`), including fail-open handling.
+- [`test_reticle_bundle.py`](test_reticle_bundle.py): Checks the expected 7-skill roster, frontmatter and line limits (`<= 140` lines, `description <= 240` chars), combined Turn-0 token budget gate (`<= 2,000` estimated tokens), cross-manifest version parity across all 3 harnesses, `512×512` PNG icon presence, privacy and boilerplate hygiene scanning, and HTML plan template contracts.
 
-- `plugins/reticle-workflow/evals/` (5 cases): `discover-brainstorm-no-menu`, `discover-grill-batch-defaults`, `plan-baseline-and-shared-files`, `plan-html-questionnaire`, `tdd-sandbox-before-red`.
-- `plugins/reticle-observer/evals/` (1 case): `observe-second-violation`.
+## Behavioral ablation (`claude plugin eval`)
 
-Run outputs write to `plugins/*/evals/results/` (gitignored).
+Six self-contained LLM-graded A/B cases (`with-without`) are stored under each plugin's `evals/` directory:
 
-## Run
+- **`plugins/reticle-workflow/evals/`** (5 cases): `discover-brainstorm-no-menu`, `discover-grill-batch-defaults`, `plan-baseline-and-shared-files`, `plan-html-questionnaire`, and `tdd-sandbox-before-red`.
+- **`plugins/reticle-observer/evals/`** (1 case): `observe-second-violation`.
+
+Eval runs write local reports to `plugins/*/evals/results/`, which `.gitignore` excludes from version control.
+
+## Running the suites
+
+Run the offline unit tests and both native plugin validators from the repository root:
 
 ```bash
 python3 -m unittest discover -s evals -v
 claude plugin validate .
 claude plugin validate plugins/reticle-workflow
 claude plugin validate plugins/reticle-observer
+agy plugin validate plugins/reticle-workflow --strict
+agy plugin validate plugins/reticle-observer
+```
 
-# Behavioral ablation (1 run per arm, local HTML report only)
-claude plugin eval plugins/reticle-workflow --runs 1 --ablation with-without --no-publish --trust-plugin --concurrency 2 --judge-model haiku
-claude plugin eval plugins/reticle-observer --runs 1 --ablation with-without --no-publish --trust-plugin --concurrency 2 --judge-model haiku
+Run the optional LLM-graded behavioral ablation suite (one run per arm, local HTML report only):
+
+```bash
+claude plugin eval plugins/reticle-workflow \
+  --runs 1 --ablation with-without --no-publish \
+  --trust-plugin --concurrency 2 --judge-model haiku
+
+claude plugin eval plugins/reticle-observer \
+  --runs 1 --ablation with-without --no-publish \
+  --trust-plugin --concurrency 2 --judge-model haiku
 ```
