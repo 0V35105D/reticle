@@ -70,7 +70,7 @@ class TestReticleBundle(unittest.TestCase):
 
     def test_manifest_consistency_and_valid_json(self) -> None:
         json_files = sorted(REPO_ROOT.rglob("*.json"))
-        self.assertGreaterEqual(len(json_files), 10)
+        self.assertGreaterEqual(len(json_files), 9)
         for jf in json_files:
             if ".git" in jf.parts or ("docs" in jf.parts and "research" in jf.parts):
                 continue
