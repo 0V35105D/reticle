@@ -30,7 +30,7 @@ python3 scripts/reticle_obs.py scan --brief
    ```
 
    For older versions, Antigravity, or Codex CLI, follow the [installation steps](https://github.com/0V35105D/reticle#installation).
-3. **Codex only:** run `/hooks`, then review and trust all three hooks. Codex skips them until you do, and asks again after an update that changes a hook or its script.
+3. **Codex only:** run `/hooks`, then review and trust all three hooks. Codex skips them until you do, and asks again after an update that changes a hook or its script. After installing or updating, restart long-running Codex hosts (desktop app, IDE extension, `codex app-server`). A running host keeps the hook list it loaded at launch, so a new hook such as `SubagentStart` does nothing until you restart.
 
 ### Optional settings
 
