@@ -12,3 +12,7 @@ node_modules/
 tmp/
 __pycache__/
 *.pyc
+
+# Local claude plugin eval run outputs (contain local paths & run traces — never commit)
+evals/results/
+plugins/*/evals/results/

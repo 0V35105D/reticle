@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "plugins" / "reticle-observer" / "scripts"
 OBS_SCRIPT = SCRIPTS_DIR / "reticle_obs.py"

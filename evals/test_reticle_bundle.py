@@ -72,7 +72,9 @@ class TestReticleBundle(unittest.TestCase):
         json_files = sorted(REPO_ROOT.rglob("*.json"))
         self.assertGreaterEqual(len(json_files), 10)
         for jf in json_files:
-            if ".git" in jf.parts or "docs" in jf.parts and "research" in jf.parts:
+            if ".git" in jf.parts or ("docs" in jf.parts and "research" in jf.parts):
+                continue
+            if "evals" in jf.parts and "results" in jf.parts:
                 continue
             with self.subTest(file=str(jf.relative_to(REPO_ROOT))):
                 json.loads(jf.read_text(encoding="utf-8"))
@@ -103,7 +105,10 @@ class TestReticleBundle(unittest.TestCase):
         for sub in (".claude-plugin", "plugins"):
             targets.extend(
                 p for p in (REPO_ROOT / sub).rglob("*")
-                if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+                if p.is_file()
+                and "__pycache__" not in p.parts
+                and p.suffix != ".pyc"
+                and not ("evals" in p.parts and "results" in p.parts)
             )
 
         for path in sorted(targets):
