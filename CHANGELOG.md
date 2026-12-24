@@ -6,6 +6,7 @@ This file documents notable changes to Reticle.
 
 ### Fixed
 
+- `reticle-observer` now adds a Codex-only `SubagentStart` hook (`hooks/codex-subagent-hooks.json`, listed in `.codex-plugin/plugin.json`) so native Codex subagents get the startup summary. Codex runs `SubagentStart` instead of `SessionStart` for them. Review and trust the new hook with `/hooks`, then restart any running Codex app or app server, which does not load newly added hooks until it restarts. Whether `PreToolUse` guards run inside native subagents is not yet verified.
 - Removed the unused `reticle-observer` `.codex/hooks.json`. Codex loads `hooks/hooks.json`, and the README now says so and tells Codex users to review and trust the hooks with `/hooks`.
 
 ## [0.1.0] - 2026-12-24

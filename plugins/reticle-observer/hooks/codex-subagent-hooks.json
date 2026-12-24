@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B \"${CLAUDE_PLUGIN_ROOT}/scripts/reticle_hook.py\" --agent codex --event subagent-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
