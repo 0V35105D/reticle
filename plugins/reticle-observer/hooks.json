@@ -1,1 +1,23 @@
-{}
+{
+  "reticle-observer": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/reticle_hook.py --agent antigravity --event session-start",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/reticle_hook.py --agent antigravity --event pre-tool-use",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
