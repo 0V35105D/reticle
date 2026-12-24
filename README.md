@@ -2,7 +2,7 @@
 
 A clean-room, multi-harness agent skill bundle built around three principles: **measured over claimed**, **structural hooks over louder prose**, and **strict Turn-0 token budgets**.
 
-> **Status:** `v0.1.0-alpha` local scaffold. Skills and hook contracts are currently being authored from empirical session audits before the first tagged release.
+> **Status:** `v0.1.0` local build (all 7 skills, multi-harness hooks, CLI, HTML plan template, and automated eval checks implemented locally).
 
 ---
 
@@ -18,14 +18,24 @@ Reticle is a **clean-room MIT** rewrite: no upstream prose or scripts are copied
 
 ---
 
-## Architecture: Two Independent Plugins
+## Two Independent Plugins (7 Skills Total)
 
-| Plugin | Purpose | Path |
+| Plugin | Skill | Purpose |
 |---|---|---|
-| **`reticle-workflow`** | Lean engineering workflow & architecture skills (discovery, grilling, planning with optional HTML decision questionnaires, execution, seam-first TDD, debugging, verification). | [`plugins/reticle-workflow/`](plugins/reticle-workflow/) |
-| **`reticle-observer`** | Hook-driven continuous skill improvement: deterministic `SessionStart` context injection, `PreToolUse` safety guards, and a slim on-demand logging/review skill. | [`plugins/reticle-observer/`](plugins/reticle-observer/) |
+| **`reticle-workflow`** | `discover` | Brainstorm (open-first) ↔ Grill (single-batch numbered defaults, rigor knob, non-code sizing). |
+| | `plan` | Lean harness-neutral `docs/specs/` & `docs/plans/` with dated baselines, shared-file maps, and optional standalone HTML plan + `D1..Dn` questionnaire. |
+| | `execute` | Solo or subagent-per-task execution, pre-flight conflict/symlink/tool checks, built-in review (max 2 fix rounds), merge check, and concise closeout. |
+| | `tdd` | Seam-first red-green-refactor, anti-tautology rules, and side-effect sandboxing before RED. |
+| | `debug-verify` | Root-cause debugging + 10-point empirical verification checklist (user path, isolated instance, target identity, scoped captures, neutral judging). |
+| | `architecture` | Deep modules, seams, design-it-twice, `CONTEXT.md` / ADRs, and deepening audits. |
+| **`reticle-observer`** | `observe` | Slim on-demand skill for logging, reviewing, and staging updates — paired with deterministic hooks + `scripts/reticle_obs.py`. |
 
-Keeping the two layers separate lets non-coding sessions use `reticle-observer` without pulling in coding workflow ceremony, and lets users install either plugin alone.
+### `reticle-observer` Hooks & CLI
+
+- **`scripts/reticle_obs.py`** (Python 3 stdlib): `scan --brief | --entry <id> | --skill <name>`, `new` (atomic ID claims + `.id-floor` + stale archival sweep), `set`, `archive`, `doctor`. Global `--workspace` and `--json` work in any position.
+- **`scripts/reticle_hook.py`** (Python 3 stdlib): thin `--agent claude|antigravity|codex` adapter providing:
+  - `SessionStart`: compact summary + copy-ready commands (`startup|resume`) and 1-line post-compaction bookmark (`compact`) — zero forced Turn-0 skill loads.
+  - `PreToolUse`: command-position-only `pkill -f` / `killall` guard (ignores quoted strings, heredocs, and commit messages) plus an opt-in fullscreen-capture guard (`guards.fullscreenCapture: true` in `<workspace>/skill-observations/reticle-observer.json`, off by default).
 
 ## Multi-Harness Layout
 
@@ -35,7 +45,14 @@ Each plugin shares **one `skills/` source of truth** across three harnesses:
 - **Antigravity (`agy`):** `plugins/<name>/plugin.json` + root `hooks.json`
 - **Codex CLI:** `plugins/<name>/.codex-plugin/plugin.json` + `.codex/hooks.json`
 
-Hook scripts share core logic in `plugins/reticle-observer/scripts/` with a thin `--agent claude|antigravity|codex` I/O adapter translating between Claude/Codex `snake_case` payloads and Antigravity `camelCase` protojson payloads.
+## Local Validation
+
+```bash
+python3 -m unittest discover -s evals -v
+claude plugin validate .
+claude plugin validate plugins/reticle-workflow
+claude plugin validate plugins/reticle-observer
+```
 
 ## License
 

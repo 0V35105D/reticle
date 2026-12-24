@@ -1,0 +1,39 @@
+---
+name: tdd
+description: Seam-first red-green-refactor testing. Sandboxes guarded side effects before RED and rejects implementation-coupled or tautological tests.
+license: MIT
+---
+
+# Test-Driven Development
+
+Write the failing test first, watch it fail for the right reason, write the smallest change to pass, then refactor cleanly while green.
+
+## 1. Agree on Seams First
+
+A **seam** is the public boundary where behavior is observed without reaching inside a module (CLI flags, HTTP routes, exported functions, file formats).
+
+- Confirm which critical seams are under test before writing a large suite.
+- Let tests read like behavior specifications that survive internal refactors.
+
+## 2. The Loop (Red → Green → Refactor)
+
+1. **Red:** Write one focused failing test for the target behavior and **sandbox guarded side effects first** (below). Run it and confirm it fails because the behavior is missing or broken — not from a typo or import error.
+2. **Green:** Write the minimal production code required to make the test pass. No speculative branches or extra options.
+3. **Refactor:** Remove duplication and clarify names only while tests stay green. Re-run the affected suite after refactoring.
+
+## 3. Sandbox Guarded Side Effects Before RED
+
+A RED run executes the **old buggy code for real**. Whenever a test asserts that code *must not* perform a dangerous or external side effect (spawning a real CLI, writing outside a temp dir, deleting files, sending network requests):
+
+- Stub or isolate the boundary **before** the first run (fake `PATH` bin dir, temp `HOME`/workspace, loopback/mock transport, subprocess stub).
+- Copy this requirement explicitly into delegated subagent briefs.
+
+## 4. Anti-Patterns to Reject
+
+- **Implementation-coupled tests:** Mocking internal collaborators, calling private helpers, or asserting internal storage instead of the public interface.
+- **Tautological tests:** Recomputing the expected result using the same formula/logic as production code, or asserting constants against themselves. Derive expected values independently.
+- **Over-broad assertions:** Checking only exit code `0` or non-empty output when exact schema, state, or refusal behavior is the contract.
+
+## 5. Honest Exceptions
+
+Skip formal Red → Green only for throwaway spikes or pure non-code edits (docs, folder moves, formatting) — and state the exception plainly in the closeout line.

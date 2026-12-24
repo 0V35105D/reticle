@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Bundle integrity, token-budget, manifest, privacy, and HTML template checks for Reticle."""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+EXPECTED_SKILLS = {
+    "reticle-workflow": {"discover", "plan", "execute", "tdd", "debug-verify", "architecture"},
+    "reticle-observer": {"observe"},
+}
+MAX_DESC_CHARS = 240
+MAX_SKILL_LINES = 140
+MAX_COMBINED_ALWAYS_ON_TOKENS = 2000
+
+FORBIDDEN_PATTERNS = (
+    ("local Linux path", re.compile(r"/home/[A-Za-z0-9._-]+")),
+    ("local macOS path", re.compile(r"/Users/[A-Za-z0-9._-]+")),
+    ("local Windows path", re.compile(r"C:\\\\Users\\\\")),
+    ("vestigial superpowers boilerplate", re.compile(r"REQUIRED SUB-SKILL")),
+    ("superpowers docs path", re.compile(r"docs/superpowers/")),
+    ("personal gmail", re.compile(r"@gmail\.com", re.I)),
+    ("API key prefix", re.compile(r"\b(sk-|gho_|fal_sk_)")),
+)
+
+
+def _parse_frontmatter(path: Path) -> dict[str, str]:
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("---\n"), f"{path}: missing opening ---"
+    parts = text.split("---\n", 2)
+    assert len(parts) >= 3, f"{path}: missing closing ---"
+    fm: dict[str, str] = {}
+    for line in parts[1].splitlines():
+        if ":" in line and not line.startswith((" ", "\t")):
+            k, v = line.split(":", 1)
+            fm[k.strip()] = v.strip().strip('"').strip("'")
+    return fm
+
+
+class TestReticleBundle(unittest.TestCase):
+    def test_expected_skill_roster_and_budgets(self) -> None:
+        total_desc_chars = 0
+        for plugin, expected in EXPECTED_SKILLS.items():
+            skills_dir = REPO_ROOT / "plugins" / plugin / "skills"
+            found = {p.parent.name for p in skills_dir.glob("*/SKILL.md")}
+            self.assertEqual(found, expected, f"skill mismatch in {plugin}")
+            for skill_name in sorted(found):
+                sm = skills_dir / skill_name / "SKILL.md"
+                txt = sm.read_text(encoding="utf-8")
+                lines = txt.count("\n") + 1
+                self.assertLessEqual(lines, MAX_SKILL_LINES, f"{sm} too long: {lines} lines")
+                fm = _parse_frontmatter(sm)
+                self.assertEqual(fm.get("name"), skill_name, f"{sm}: name != folder")
+                desc = fm.get("description", "")
+                self.assertTrue(desc, f"{sm}: empty description")
+                self.assertLessEqual(len(desc), MAX_DESC_CHARS, f"{sm}: desc too long ({len(desc)} chars)")
+                self.assertEqual(fm.get("license"), "MIT", f"{sm}: license must be MIT")
+                total_desc_chars += len(skill_name) + len(desc) + 8
+
+        est_tokens = total_desc_chars // 4
+        self.assertLessEqual(
+            est_tokens,
+            MAX_COMBINED_ALWAYS_ON_TOKENS,
+            f"combined always-on estimate {est_tokens} exceeds {MAX_COMBINED_ALWAYS_ON_TOKENS}",
+        )
+
+    def test_manifest_consistency_and_valid_json(self) -> None:
+        json_files = sorted(REPO_ROOT.rglob("*.json"))
+        self.assertGreaterEqual(len(json_files), 10)
+        for jf in json_files:
+            if ".git" in jf.parts or "docs" in jf.parts and "research" in jf.parts:
+                continue
+            with self.subTest(file=str(jf.relative_to(REPO_ROOT))):
+                json.loads(jf.read_text(encoding="utf-8"))
+
+        mp = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        mp_plugins = {p["name"]: p for p in mp["plugins"]}
+        self.assertEqual(set(mp_plugins.keys()), set(EXPECTED_SKILLS.keys()))
+
+        for plugin, entry in mp_plugins.items():
+            pdir = REPO_ROOT / "plugins" / plugin
+            cc = json.loads((pdir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+            cx = json.loads((pdir / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
+            ag = json.loads((pdir / "plugin.json").read_text(encoding="utf-8"))
+            self.assertEqual(cc["name"], plugin)
+            self.assertEqual(cx["name"], plugin)
+            self.assertEqual(ag["name"], plugin)
+            self.assertEqual(cc["version"], entry["version"])
+            self.assertEqual(cx["version"], entry["version"])
+            self.assertEqual(cc["license"], "MIT")
+            self.assertEqual(cx["license"], "MIT")
+
+    def test_privacy_and_boilerplate_hygiene(self) -> None:
+        targets: list[Path] = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "LICENSE",
+            REPO_ROOT / "evals" / "README.md",
+        ]
+        for sub in (".claude-plugin", "plugins"):
+            targets.extend(
+                p for p in (REPO_ROOT / sub).rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            )
+
+        for path in sorted(targets):
+            text = path.read_text(encoding="utf-8")
+            rel = path.relative_to(REPO_ROOT)
+            for label, pat in FORBIDDEN_PATTERNS:
+                with self.subTest(file=str(rel), check=label):
+                    self.assertIsNone(pat.search(text), f"{rel} matched forbidden {label}")
+
+    def test_html_plan_template_contract(self) -> None:
+        tpl = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "plan" / "references" / "html-plan-template.html"
+        self.assertTrue(tpl.is_file())
+        html = tpl.read_text(encoding="utf-8")
+        self.assertIn("<!doctype html>", html.lower())
+        self.assertNotRegex(html, r'<script[^>]+src=["\']https?://')
+        self.assertNotRegex(html, r'<link[^>]+href=["\']https?://')
+        self.assertIn('id="decisions"', html)
+        self.assertIn('name="D1"', html)
+        self.assertIn('name="D2"', html)
+        self.assertIn("checked", html)
+        self.assertIn(":has(input:checked)", html)
+        self.assertIn("navigator.clipboard.writeText", html)
+        self.assertIn("execCommand", html)
+        self.assertIn("aria-pressed", html)
+
+
+if __name__ == "__main__":
+    unittest.main()

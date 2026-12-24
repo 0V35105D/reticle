@@ -1,0 +1,40 @@
+---
+name: architecture
+description: Design deep modules, clean seams, and domain vocabulary; audit codebases for deepening opportunities and record key decisions as ADRs.
+license: MIT
+---
+
+# Architecture
+
+Reduce cognitive load by putting more capability behind smaller, clearer interfaces — and keep the vocabulary stable across code, tests, and docs.
+
+## 1. Core Vocabulary
+
+- **Module:** A unit of code with a public interface and hidden implementation.
+- **Deep module:** Small, stable interface hiding substantial complexity. Optimizes **leverage** (value per concept callers learn) and **locality** (changes, bugs, and tests live in one place).
+- **Shallow module:** Interface nearly as complex as its implementation (pass-through wrappers, fragmented helpers). Candidate for merging or deletion.
+- **Seam:** Public boundary where behavior is observed or dependencies are swapped without reaching inside.
+- **Adapter:** Concrete implementation filling a role at a seam (name adapters by *role*, not internal vendor detail).
+
+## 2. Design It Twice
+
+Before locking a significant module or boundary:
+1. Sketch **two genuinely distinct** interface shapes (different ownership, data flow, or caller ergonomics).
+2. Compare them on caller simplicity, locality of change, failure handling, and testability at the seam.
+3. Choose the deeper, smaller shape — reject speculative abstractions with only one caller and no real boundary need.
+
+## 3. Domain Modeling & ADRs
+
+- **`CONTEXT.md`** (project-level glossary): Keep concise — canonical domain terms, entity boundaries, invariants, and terms to avoid. Link from specs/plans instead of redefining terms everywhere.
+- **ADRs (`docs/adr/NNNN-slug.md`):** Record only hard-to-reverse architectural choices (status, context, decision, alternatives rejected, consequences). Keep them short (<60 lines).
+
+## 4. Deepening Audit
+
+When asked to review or improve codebase architecture:
+1. Map modules by responsibility, size, callers, and change coupling (read-only first).
+2. Flag shallow wrappers, scattered validation/state, leaky abstractions, and untestable seams.
+3. Prioritize **3–5 concrete deepening refactors**, each showing:
+   - Current seam problem (with exact paths)
+   - Proposed deeper interface (before / after)
+   - Risk, migration slice, and seam test strategy.
+4. For multi-option refactors, optionally emit a companion standalone HTML review + `D1..Dn` decision questionnaire using `plan`'s template before editing code.
