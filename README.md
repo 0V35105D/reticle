@@ -2,7 +2,7 @@
 
 Reticle is a clean-room, MIT-licensed agent skill bundle for Claude Code, Antigravity, and Codex CLI. It follows three design principles: measured results over claims, structural hooks over louder prose, and strict Turn-0 token budgets.
 
-> **Release `v0.1.0`:** 7/7 skills score Grade A on static quality checks, 17/17 Python standard library tests pass, and both plugins have zero external runtime dependencies.
+> **Reticle v0.1.1** adds startup summaries for native Codex subagents and [setup instructions for isolated Antigravity profiles](#installation). All 19 automated tests pass. Both plugins use only the Python standard library.
 
 ## Acknowledgments and prior art
 
@@ -120,7 +120,9 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 All checks below were measured on `2026-12-24` using standard library tests, harness validators, and SkillEvaluator.
 
 > [!NOTE]
-> SkillEvaluator Tier 3 live agent evaluation is pending. An initial smoke test hit `nvidia/nemotron-3.5-lightning-30b-a3b` judge timeouts under Docker and Arch Linux `bwrap` certificate authority (CA) mount limits in local mode. Unit tests and native harness validators reflect the current `v0.1.0` tree; `skillevaluator` static checks ran prior to the final icon artwork swap; live large language model (LLM) checks (`rubric-eval`, Tier 2, and `claude plugin eval`) ran at commit `2144c0e` prior to adding icons, `metadata.author`/`tags`, continuous integration (CI), and documentation updates.
+Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server. Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
+
+> SkillEvaluator Tier 3 live agent evaluation is pending. An initial smoke test hit `nvidia/nemotron-3.5-lightning-30b-a3b` judge timeouts under Docker and Arch Linux `bwrap` certificate authority (CA) mount limits in local mode. Unit tests and native harness validators reflect the current `v0.1.1` tree; `skillevaluator` static checks ran prior to the final icon artwork swap; live large language model (LLM) checks (`rubric-eval`, Tier 2, and `claude plugin eval`) ran at commit `2144c0e` prior to adding icons, `metadata.author`/`tags`, continuous integration (CI), and documentation updates.
 
 ### Suite summary
 
@@ -128,7 +130,7 @@ This table summarizes every verification suite run against `reticle-workflow` an
 
 | Check | Result | Notes |
 |---|---|---|
-| Standard library unit and contract tests (`evals/`) | **17/17 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts. |
+| Standard library unit and contract tests (`evals/`) | **19/19 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts. |
 | `claude plugin validate` | **3/3 PASS (0 warnings)** | Marketplace and both plugins pass with zero `ICON_MISSING` warnings. |
 | `agy plugin validate` | **PASS** | `reticle-workflow --strict` exits `0` (`0` warnings); `reticle-observer` exits `0` (1 expected note that Claude's `hooks/hooks.json` is ignored in favor of root `hooks.json`). |
 | `skillevaluator pii-scan` | **PASS** | Scans for personally identifiable information (PII): `7/7` workflow checks, `2/2` observer checks. |

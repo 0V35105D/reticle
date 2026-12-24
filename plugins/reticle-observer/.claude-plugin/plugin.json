@@ -1,6 +1,6 @@
 {
   "name": "reticle-observer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Hook-driven continuous skill improvement: deterministic startup scanning, structural safety guards, and slim on-demand logging/review.",
   "author": {
     "name": "0V35105D",
