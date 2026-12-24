@@ -1,0 +1,14 @@
+# Local research synthesis (contains private session/repo notes — never commit)
+docs/research/
+
+# Local harness & IDE state
+.claude/settings.local.json
+.obsidian/
+
+# OS / runtime / temp artifacts
+.DS_Store
+node_modules/
+*.log
+tmp/
+__pycache__/
+*.pyc

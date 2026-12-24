@@ -1,0 +1,25 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "reticle",
+  "metadata": {
+    "description": "Clean-room, token-budgeted engineering workflow and hook-driven skill observer plugins for Claude Code, Antigravity, and Codex."
+  },
+  "owner": {
+    "name": "0V35105D",
+    "url": "https://github.com/0V35105D"
+  },
+  "plugins": [
+    {
+      "name": "reticle-workflow",
+      "source": "./plugins/reticle-workflow",
+      "version": "0.1.0",
+      "description": "Lean engineering process and architecture skills with non-colliding handoffs and optional HTML plans with decision questionnaires."
+    },
+    {
+      "name": "reticle-observer",
+      "source": "./plugins/reticle-observer",
+      "version": "0.1.0",
+      "description": "Hook-driven continuous skill improvement: deterministic startup scanning, structural safety guards, and slim on-demand logging/review."
+    }
+  ]
+}

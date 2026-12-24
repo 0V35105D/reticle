@@ -1,0 +1,23 @@
+{
+  "name": "reticle-observer",
+  "version": "0.1.0",
+  "description": "Hook-driven continuous skill improvement: deterministic startup scanning, structural safety guards, and slim on-demand logging/review.",
+  "author": {
+    "name": "0V35105D",
+    "url": "https://github.com/0V35105D"
+  },
+  "homepage": "https://github.com/0V35105D/reticle",
+  "repository": "https://github.com/0V35105D/reticle",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Reticle Observer",
+    "shortDescription": "Hook-driven continuous skill improvement",
+    "developerName": "0V35105D",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ]
+  }
+}

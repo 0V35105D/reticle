@@ -1,0 +1,13 @@
+{
+  "name": "reticle-workflow",
+  "version": "0.1.0",
+  "description": "Lean engineering process and architecture skills with non-colliding handoffs and optional HTML plans with decision questionnaires.",
+  "author": {
+    "name": "0V35105D",
+    "url": "https://github.com/0V35105D"
+  },
+  "homepage": "https://github.com/0V35105D/reticle",
+  "repository": "https://github.com/0V35105D/reticle",
+  "license": "MIT",
+  "skills": "./skills/"
+}
