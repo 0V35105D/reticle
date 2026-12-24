@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Seam-first red-green-refactor testing. Sandboxes guarded side effects before RED and rejects implementation-coupled or tautological tests.
+description: Use when implementing code changes or bugfixes with tests. Skip for throwaway spikes or pure prose edits. Enforces seam-first red-green-refactor, sandboxes side effects before RED, and rejects tautological tests.
 license: MIT
 ---
 
@@ -28,12 +28,32 @@ A RED run executes the **old buggy code for real**. Whenever a test asserts that
 - Stub or isolate the boundary **before** the first run (fake `PATH` bin dir, temp `HOME`/workspace, loopback/mock transport, subprocess stub).
 - Copy this requirement explicitly into delegated subagent briefs.
 
-## 4. Anti-Patterns to Reject
+## 4. Worked Example (Sandboxed RED Test)
+
+```python
+def test_dry_run_leaves_jobs_and_skips_systemctl(tmp_path, monkeypatch):
+    job_file = tmp_path / "stale.job"
+    job_file.write_text("pending")
+    log = tmp_path / "calls.log"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    shim = fake_bin / "systemctl"
+    shim.write_text(f"#!/bin/sh\necho \"$@\" >> \"{log}\"\n")
+    shim.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake_bin}:{os.environ['PATH']}")
+
+    cleanup_stale_jobs(state_dir=tmp_path, dry_run=True)
+
+    assert job_file.read_text() == "pending"
+    assert not log.exists()  # systemctl must never run
+```
+
+## 5. Anti-Patterns to Reject
 
 - **Implementation-coupled tests:** Mocking internal collaborators, calling private helpers, or asserting internal storage instead of the public interface.
 - **Tautological tests:** Recomputing the expected result using the same formula/logic as production code, or asserting constants against themselves. Derive expected values independently.
 - **Over-broad assertions:** Checking only exit code `0` or non-empty output when exact schema, state, or refusal behavior is the contract.
 
-## 5. Honest Exceptions
+## 6. Honest Exceptions
 
 Skip formal Red → Green only for throwaway spikes or pure non-code edits (docs, folder moves, formatting) — and state the exception plainly in the closeout line.

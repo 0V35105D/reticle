@@ -52,3 +52,16 @@ Look up repository, config, and environment facts *before* asking the user anyth
 | Multi-file feature, bug with unknown design, or architecture change | Hand off to **`plan`** (`docs/specs/` + `docs/plans/`). |
 
 Wait for explicit user sign-off on the open decisions before editing production files.
+
+## 6. Quick Examples & Edge Cases
+
+- **Brainstorm trigger** (*"Pause grilling — help me name a config linter"*):
+  > Switching to Brainstorm mode. Before I propose directions, what feeling or existing tool should this linter remind you of — and are there any styles or words you want to rule out?
+- **Grill trigger** (*"Grill me on a SQLite backup verifier before planning"*):
+  > 1. **Verify only or also create backups?** — Creating backups adds ground truth but doubles surface area. *Recommended:* verify only.
+  > 2. **Exit behavior on corruption?** — Returning non-zero simplifies CI checks. *Recommended:* exit `0` clean, `1` corrupt, `2` unreadable.
+  > Anything else to grill, or ready to move to `plan`?
+
+- **Mid-round mode switch:** Announce the switch immediately and drop the previous mode's formatting (no leftover numbered menus in Brainstorm).
+- **Fact-finding blocked or unavailable:** Disclose the gap in one line and state explicit assumptions before asking the round.
+- **Multiple user overrides contradict each other:** Flag the coupled conflict in one short follow-up round instead of planning an inconsistent design.

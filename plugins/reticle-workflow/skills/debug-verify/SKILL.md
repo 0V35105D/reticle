@@ -1,6 +1,6 @@
 ---
 name: debug-verify
-description: Root-cause debugging and empirical verification checklist for proving real behavior through user paths, isolated instances, and neutral checks.
+description: Use when investigating bugs, flaky tests, or verifying fixes before closeout. Skip for greenfield design or pure prose edits. Enforces root-cause probes, isolated test instances, and empirical checks.
 license: MIT
 ---
 
@@ -30,6 +30,29 @@ Apply every item relevant to the surface you are verifying:
 9. **Be honest about auth-gated targets.** Never mint, steal, or inject real credentials to bypass sign-in. Ask for a demo instance or user-supplied session state; otherwise run static checks only and mark end-to-end paths unverified.
 10. **Ask judging/evaluation tools neutrally.** Do not feed your expected plan/checklist into a visual, audio, or LLM evaluator. Request an open, structured description (including defects/repetitions) first, then compare externally.
 
-## 3. Closeout Format
+## 3. Worked Example (Probe, Isolate, Verify)
+
+```bash
+# Reproduce against an isolated temp state dir + throwaway port (never live data)
+APP_STATE_DIR="$(mktemp -d)" PORT=18765 python3 -m app.server > /tmp/app-probe.log 2>&1 &
+curl -sf http://127.0.0.1:18765/health | grep -q '"build":"abc123"'
+grep -c "Traceback" /tmp/app-probe.log   # verify unexpected exception count
+
+# Stop cleanly by verified PID (never pkill -f)
+ss -ltnp | grep :18765
+ps -o args -p <pid>
+kill <pid>
+```
+
+Example closeout:
+
+```markdown
+- Verified: `curl -sf http://127.0.0.1:18765/health` returned `build=abc123`; `0` tracebacks in log.
+- Tests: `python3 -m unittest -v` → 12/12 PASS (0.8s).
+- Artifact: `docs/reports/probe-2026-06-01.log` (durable copy).
+- Skipped/unverified: auth-gated admin route (no demo session supplied).
+```
+
+## 4. Closeout Format
 
 Report: exact verification command(s) run, pass/fail counts, durable artifact paths, and **one explicit line** naming anything skipped or not verified.

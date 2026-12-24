@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Author lean harness-neutral specs and plans with dated baselines, shared-file maps, and optional standalone HTML decision questionnaires.
+description: Use after requirements are clear to author implementation specs and execution plans (Markdown plus optional HTML decision questionnaires). Skip for 1-file edits or unrelated end-user docs.
 license: MIT
 ---
 
@@ -62,3 +62,22 @@ Store committed docs in harness-neutral locations:
      `Approved <plan>.md with decisions: D1=<val>, D2=<val>, ...`
 3. **Inline renderer vs standalone file:** For compact summaries/diagrams (`<= ~1200px` tall) inside a host that supports inline HTML rendering, use host CSS theme variables with **no** outer background/card/border/side padding and **no** `vh`/`height: 100%` (preview desktop + mobile widths first). For full roadmaps and `D1..Dn` questionnaires, prefer a standalone `.html` file.
 4. After writing `<plan>.md` and `<plan>.html`, link both files without restating the full HTML in chat, and wait for the pasted decision reply before implementing.
+
+## 6. Compact Example & Failure Modes
+
+Sample Baseline + Shared-Files rows inside a Markdown plan:
+
+```markdown
+**Baseline (measured 2026-06-01):** `python3 -m unittest -v` → 18/18 PASS (0.9s); 1 known pre-existing skip (out of scope).
+
+| Path | Action | Written by | Task | Note |
+| --- | --- | --- | --- | --- |
+| src/config.py | MODIFY | hand | T1, T2 | Shared by both tasks — sequence T1 before T2 |
+| config.json | MODIFY | runtime + hand | T2 | Runtime auto-migration rewrites hand-edited fixture shape; add round-trip test |
+```
+
+Sample HTML questionnaire approval reply: `Approved <plan>.md with decisions: D1=sqlite, D2=ttl.`
+
+- **Pre-existing baseline failure:** Record the exact command and failure verbatim, mark out of scope, and never silently ignore it.
+- **Blocking ambiguity found mid-plan:** Stop drafting and route back to `discover` instead of guessing an unapproved design choice.
+- **Plan exceeds 350 lines:** Split into independent sub-plans with separate verification gates before handing off to `execute`.

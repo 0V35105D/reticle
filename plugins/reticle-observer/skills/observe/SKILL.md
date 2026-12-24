@@ -67,6 +67,20 @@ python3 "<scripts>/reticle_obs.py" doctor
 3. **Update status in the same turn** you apply, decline, park, or supersede an observation.
 4. **Surface briefly:** Group open observations by target skill with one line each, default to log-and-defer, and keep recommendations minimal.
 
+```bash
+# 1. Check whether the live install symlinks into a git checkout
+realpath "<installed-skill-path>"
+# If linked, branch in a separate worktree instead of switching in place:
+git worktree add ../skill-fix -b fix/<slug>
+
+# 2. Write a staged copy for user approval (never overwrite live skills silently)
+mkdir -p "<workspace>/skill-updates/YYYY-MM-DD"
+cp "<repo-skill>/SKILL.md" "<workspace>/skill-updates/YYYY-MM-DD/<skill>-SKILL.md"
+
+# 3. After user approves and applies the change, close the observation in the same turn:
+python3 "<scripts>/reticle_obs.py" set <id> --status actioned --resolved YYYY-MM-DD --resolution "Applied staged update"
+```
+
 ## 5. Opt-In Shell Guard Config
 
 Command-position `pkill -f` / `killall` protection is always enabled. To enable the optional full-desktop capture guard, create `<workspace>/skill-observations/reticle-observer.json`:
@@ -77,3 +91,5 @@ Command-position `pkill -f` / `killall` protection is always enabled. To enable 
   "reviewIntervalDays": 7
 }
 ```
+
+Verify config loading with `python3 -B "<scripts>/reticle_hook.py" --agent claude --event pre-tool-use` (sample JSON on stdin) or `python3 "<scripts>/reticle_obs.py" doctor`. If the config file is absent or malformed, the optional guard stays off (fail-open).

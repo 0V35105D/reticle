@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Design deep modules, clean seams, and domain vocabulary; audit codebases for deepening opportunities and record key decisions as ADRs.
+description: Use when designing module boundaries, auditing codebases for shallow wrappers, or recording ADRs. Skip for routine bugfixes or single-function edits. Focuses on deep modules, seams, and domain vocabulary.
 license: MIT
 ---
 
@@ -38,3 +38,21 @@ When asked to review or improve codebase architecture:
    - Proposed deeper interface (before / after)
    - Risk, migration slice, and seam test strategy.
 4. For multi-option refactors, optionally emit a companion standalone HTML review + `D1..Dn` decision questionnaire using `plan`'s template before editing code.
+
+## 5. Worked Example & Failure Modes
+
+Shallow wrappers exposing internal dict state → one deep seam:
+
+```python
+# Before (shallow — every caller parses dicts and handles retries)
+raw = load_raw_json(path)
+data = validate_schema_dict(raw)
+write_atomic_dict(path, migrate_v1_to_v2(data))
+
+# After (deep — one seam hides migration, validation, and atomic write)
+result = load_config(path)  # returns typed Config or raises ConfigError
+```
+
+- **Speculative abstraction (1 caller, no boundary need):** Reject and inline until a second caller or swap seam exists.
+- **Leaky seam forcing internal mocks in tests:** Widen or reshape the public boundary so tests assert observable output rather than private helper calls.
+- **Risky refactor without a migration slice:** Break into (1) backward-compatible adapter, (2) caller switch, and (3) old-path removal, keeping tests green at each slice.

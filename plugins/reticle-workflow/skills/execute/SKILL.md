@@ -1,6 +1,6 @@
 ---
 name: execute
-description: Execute approved plans solo or via subagents with pre-flight conflict checks, bounded review rounds, merge verification, and concise closeouts.
+description: Use after a plan is approved to implement tasks solo or via subagents. Skip for open-ended discovery, planning, or trivial 1-line edits. Enforces pre-flight checks, 2-round review caps, and verified closeouts.
 license: MIT
 ---
 
@@ -43,3 +43,26 @@ Review multi-task or risky diffs **before** declaring completion — never treat
    - Verification commands run and exact results
    - Visual/runtime artifact paths (durable paths, never temporary scratch dirs)
    - **One explicit line** naming anything skipped or not verified.
+
+## 5. Worked Example (Task Brief, Escalation & Closeout)
+
+Subagent brief for an independent task:
+
+```text
+Task: Add `--strict` flag in src/cli.py and src/config.py (do not edit tests/fixtures/config.json).
+Seam: CLI exit code 2 + stderr message on unknown config keys.
+Sandbox: use temp dirs and fake PATH shims before running RED tests.
+Verify: python3 -m unittest tests/test_cli.py -v
+```
+
+Review-loop escalation (after round 2 still fails): stop looping, keep the branch untouched, and report the exact failing test output and diff hunk to the user with the concrete blocker.
+
+Closeout snippet:
+
+```markdown
+## Result
+- Changed: `src/cli.py`, `src/config.py`, `tests/test_cli.py` (commit `a1b2c3d`).
+- Verified: `python3 -m unittest tests/test_cli.py -v` → 14/14 PASS (0.4s).
+- Artifacts: none generated.
+- Skipped/unverified: full integration suite (no staging credentials configured).
+```
