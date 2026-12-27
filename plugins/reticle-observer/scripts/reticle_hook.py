@@ -30,6 +30,8 @@ HEREDOC_OPEN_RE = re.compile(r"<<-?\s*(?:'([^']+)'|\"([^\"]+)\"|\\?([A-Za-z_][A-
 ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 SHORT_FLAGS_RE = re.compile(r"^-[A-Za-z0-9]+$")
 SHELL_WRAPPERS = frozenset({"sh", "bash", "zsh", "dash", "fish"})
+TRUTHY_VALUES = frozenset({"1", "true", "yes", "on"})
+GUEST_ENV_VARS = ("COUNCIL_GUEST", "JURY_GUEST")
 
 # Options that consume the next token as their argument (avoids mistaking values for flags).
 PKILL_ARG_OPTS = frozenset(
@@ -563,6 +565,10 @@ def _handle_pre_tool_use(agent: str, payload: dict, workspace: Path) -> int:
     return 2
 
 
+def _env_truthy(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in TRUTHY_VALUES
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Multi-harness hook adapter for reticle-observer.")
     parser.add_argument("--agent", required=True, choices=("claude", "antigravity", "codex"))
@@ -571,6 +577,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if _env_truthy("RETICLE_DISABLE_HOOKS"):
+            return 0
+        if args.event in ("session-start", "subagent-start") and any(_env_truthy(k) for k in GUEST_ENV_VARS):
+            return 0
         payload = _read_stdin_json()
         workspace = reticle_obs.resolve_workspace(args.workspace)
         if args.event == "session-start":
