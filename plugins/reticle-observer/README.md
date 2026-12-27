@@ -45,6 +45,8 @@ To also block full-desktop screenshots taken with `spectacle`, `grim`, `import`,
 }
 ```
 
+Set `RETICLE_DISABLE_HOOKS=1` to suppress all hooks across every harness (including headless Antigravity runs, where CLI flags cannot disable plugin hooks). When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
+
 ## License
 
 [MIT](https://github.com/0V35105D/reticle/blob/main/LICENSE)

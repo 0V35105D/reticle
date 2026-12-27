@@ -2,7 +2,7 @@
 
 Reticle is a clean-room, MIT-licensed agent skill bundle for Claude Code, Antigravity, and Codex CLI. It follows three design principles: measured results over claims, structural hooks over louder prose, and strict Turn-0 token budgets.
 
-> **Reticle v0.1.1** adds startup summaries for native Codex subagents and [setup instructions for isolated Antigravity profiles](#installation). All 19 automated tests pass. Both plugins use only the Python standard library.
+> **Reticle v0.2.0** adds a blind cross-model review and cold-inspection protocol ([`execute/references/cross-model-review.md`](plugins/reticle-workflow/skills/execute/references/cross-model-review.md)), headless-guest hook controls (`COUNCIL_GUEST`/`JURY_GUEST` and `RETICLE_DISABLE_HOOKS=1`), sharpened discovery/planning/architecture skills, and expanded static bundle checks. All 23 offline automated tests pass. Both plugins use only the Python standard library.
 
 ## Acknowledgments and prior art
 
@@ -11,6 +11,7 @@ Thank you to the creators whose work shaped the workflows and observation patter
 - **Jesse Vincent**: [obra/superpowers](https://github.com/obra/superpowers) (`MIT`) for disciplined brainstorming, planning, execution, debugging, test-driven development (TDD), and verification loops.
 - **Matt Pocock**: [mattpocock/skills](https://github.com/mattpocock/skills) (`MIT`) for relentless grilling, deep-module design vocabulary, domain modeling, and seam-first testing.
 - **Eoghan Henn and contributors**: [rebelytics/one-skill-to-rule-them-all](https://github.com/rebelytics/one-skill-to-rule-them-all) (`CC-BY-4.0`) for session-driven continuous skill discovery, structured observation logs, and staged-update reviews.
+- **Chase AI**: [chaseai-yt/council](https://github.com/chaseai-yt/council) (`MIT`) for cross-model blind review, builder/inspector separation, empirical multi-harness sandboxing findings across Claude Code, Codex, and Antigravity, and headless guest conventions.
 
 Reticle is a clean-room MIT rewrite that copies no upstream prose or scripts. It eliminates Turn-0 gate collisions, duplicate skills, and excess prompt overhead when you run process skills across multiple coding harnesses.
 
@@ -51,6 +52,7 @@ Both plugins operate standalone or together across all seven skills (`~363` esti
 - **`scripts/reticle_hook.py`**: Thin `--agent claude|antigravity|codex` adapter invoked with `python3 -B` and `sys.dont_write_bytecode = True`:
   - `SessionStart`: Outputs a compact summary and copy-ready commands (`startup|resume`), plus a 1-line post-compaction bookmark (`compact`), with zero forced Turn-0 skill loads.
   - `PreToolUse`: Runs a command-position-only `pkill -f` and `killall` guard (ignoring quoted strings, heredocs, and commit messages) plus an opt-in fullscreen-capture guard controlled by `guards.fullscreenCapture: true` in `skill-observations/reticle-observer.json` inside your observer workspace (off by default).
+  - Headless-guest interop: Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks). When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
 
 ## Installation
 
@@ -117,12 +119,12 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 
 ## Verification and evaluation scores
 
-All checks below were measured on `2026-12-24` using standard library tests, harness validators, and SkillEvaluator.
+Offline unit tests and native plugin validators below were measured on `2026-12-27` against `v0.2.0` (`release/v0.2.0`). Prior live and SkillEvaluator checks reflect their recorded dates and commits.
 
 > [!NOTE]
-Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server. Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
+Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server (`v0.1.1`). Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
 
-> SkillEvaluator Tier 3 live agent evaluation is pending. An initial smoke test hit `nvidia/nemotron-3.5-lightning-30b-a3b` judge timeouts under Docker and Arch Linux `bwrap` certificate authority (CA) mount limits in local mode. Unit tests and native harness validators reflect the current `v0.1.1` tree; `skillevaluator` static checks ran prior to the final icon artwork swap; live large language model (LLM) checks (`rubric-eval`, Tier 2, and `claude plugin eval`) ran at commit `2144c0e` prior to adding icons, `metadata.author`/`tags`, continuous integration (CI), and documentation updates.
+> SkillEvaluator Tier 3 live agent evaluation is pending. An initial smoke test hit `nvidia/nemotron-3.5-lightning-30b-a3b` judge timeouts under Docker and Arch Linux `bwrap` certificate authority (CA) mount limits in local mode. Unit tests and native harness validators reflect the current `v0.2.0` tree; `skillevaluator` static checks and live large language model (LLM) checks (`rubric-eval`, Tier 2, and `claude plugin eval`) remain from commit `2144c0e` and have not been re-run on `v0.2.0` yet.
 
 ### Suite summary
 
@@ -130,7 +132,7 @@ This table summarizes every verification suite run against `reticle-workflow` an
 
 | Check | Result | Notes |
 |---|---|---|
-| Standard library unit and contract tests (`evals/`) | **19/19 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts. |
+| Standard library unit and contract tests (`evals/`) | **23/23 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), YAML-safe frontmatter, relative Markdown link resolution, manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts (including headless-guest bypass). |
 | `claude plugin validate` | **3/3 PASS (0 warnings)** | Marketplace and both plugins pass with zero `ICON_MISSING` warnings. |
 | `agy plugin validate` | **PASS** | `reticle-workflow --strict` exits `0` (`0` warnings); `reticle-observer` exits `0` (1 expected note that Claude's `hooks/hooks.json` is ignored in favor of root `hooks.json`). |
 | `skillevaluator pii-scan` | **PASS** | Scans for personally identifiable information (PII): `7/7` workflow checks, `2/2` observer checks. |
