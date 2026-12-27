@@ -469,6 +469,24 @@ class TestMultiHarnessHooks(unittest.TestCase):
         self.assertEqual(res_guard.returncode, 2)
         self.assertIn("pkill -f", res_guard.stderr)
 
+        # Large (~300 KB) payloads must drain cleanly instead of triggering BrokenPipeError.
+        large_payload = json.dumps({"tool_input": {"command": "echo " + ("x" * 300_000)}})
+        with self.subTest(mode="large-payload-disable"):
+            res_large_off = _run(
+                [sys.executable, str(HOOK_SCRIPT), "--agent", "claude", "--event", "pre-tool-use", "--workspace", str(self.ws)],
+                stdin=large_payload,
+                env={"RETICLE_DISABLE_HOOKS": "1"},
+            )
+            self.assertEqual((res_large_off.returncode, res_large_off.stdout, res_large_off.stderr), (0, "", ""))
+
+        with self.subTest(mode="large-payload-guest"):
+            res_large_guest = _run(
+                [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "session-start", "--workspace", str(self.ws)],
+                stdin=large_payload,
+                env={"COUNCIL_GUEST": "1"},
+            )
+            self.assertEqual((res_large_guest.returncode, res_large_guest.stdout, res_large_guest.stderr), (0, "", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
