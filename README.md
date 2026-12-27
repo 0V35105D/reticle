@@ -52,7 +52,7 @@ Both plugins operate standalone or together across all seven skills (`~363` esti
 - **`scripts/reticle_hook.py`**: Thin `--agent claude|antigravity|codex` adapter invoked with `python3 -B` and `sys.dont_write_bytecode = True`:
   - `SessionStart`: Outputs a compact summary and copy-ready commands (`startup|resume`), plus a 1-line post-compaction bookmark (`compact`), with zero forced Turn-0 skill loads.
   - `PreToolUse`: Runs a command-position-only `pkill -f` and `killall` guard (ignoring quoted strings, heredocs, and commit messages) plus an opt-in fullscreen-capture guard controlled by `guards.fullscreenCapture: true` in `skill-observations/reticle-observer.json` inside your observer workspace (off by default).
-  - Headless-guest interop: Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks). When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
+  - Headless-guest interop: Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks); `RETICLE_DISABLE_HOOKS=1` takes precedence over guest variables. When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set and `RETICLE_DISABLE_HOOKS=1` is not set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
 
 ## Installation
 
@@ -119,12 +119,12 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 
 ## Verification and evaluation scores
 
-Offline unit tests and native plugin validators below were measured on `2026-12-27` against `v0.2.0` (`release/v0.2.0`). Prior live and SkillEvaluator checks were measured on `2026-12-24` at the versions and commits noted below.
+Unit tests, native plugin validators, `claude plugin eval`, and `skillevaluator 1.5.0` Tiers 1–3 below were measured on `2026-12-27` against `v0.2.0` (code commit `e17fbb6`). Live multi-harness hook smoke checks in the note below were last verified on `v0.1.1` (`2026-12-24`).
 
 > [!NOTE]
 Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server (`v0.1.1`). Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
 
-> SkillEvaluator Tier 3 live agent evaluation is pending. An initial smoke test hit `nvidia/nemotron-3.5-lightning-30b-a3b` judge timeouts under Docker and Arch Linux `bwrap` certificate authority (CA) mount limits in local mode. Unit tests and native harness validators reflect the current `v0.2.0` tree; `skillevaluator` static checks (`v0.1.0`, prior to the final icon artwork swap) and live large language model (LLM) checks (`rubric-eval`, Tier 2, and `claude plugin eval` at commit `2144c0e`) have not been re-run on `v0.2.0` yet.
+> Tier 1 LLM checks (`validate --tiers 1 --llm` and `rubric-eval`) ran via NVIDIA Build (`nvidia/nemotron-3.5-lightning-30b-a3b`). Because NVIDIA Build's default embedding model (`nvidia/nemotron-3.5-embed-1b`) returned HTTP 400 degraded on `2026-12-27`, Tier 2 (`dedup-scan`, `similarity-check`) and provisional Tier 3 live agent runs (`docker` + `opencode 1.19.5`) ran via `openai-compatible` on NanoGPT (`text-embedding-3-small` + `openai/gpt-5.4-mini`). Tier 3 was staged on `tmpfs` to work around an upstream `skillevaluator 1.5.0` Btrfs staging verification issue and used 1 unreviewed autopilot starter case × 1 attempt per skill; authored multi-case Tier 3 datasets remain future work.
 
 ### Suite summary
 
@@ -136,27 +136,27 @@ This table summarizes every verification suite run against `reticle-workflow` an
 | `claude plugin validate` | **3/3 PASS (0 warnings)** | Marketplace and both plugins pass with zero `ICON_MISSING` warnings. |
 | `agy plugin validate` | **PASS** | `reticle-workflow --strict` exits `0` (`0` warnings); `reticle-observer` exits `0` (1 expected note that Claude's `hooks/hooks.json` is ignored in favor of root `hooks.json`). |
 | `skillevaluator pii-scan` | **PASS** | Scans for personally identifiable information (PII): `7/7` workflow checks, `2/2` observer checks. |
-| `skillevaluator harness-check` | **7/7 harnesses load** | `claude-code`, `codex`, `copilot-cli`, `hermes`, `openclaw`, `opencode`, and `pi` across all 7 skills. |
+| `skillevaluator harness-check` | **PASS (advisory, exit 0)** | `claude-code`, `codex`, and `copilot-cli` load cleanly; `openclaw` degraded; `hermes`, `opencode`, and `pi` do not load this plugin manifest format (reported by `skillevaluator 1.5.0`). |
 | `skillevaluator lint-scripts` | **PASS** | `6/6` workflow checks, `1/1` observer check. |
-| `skillevaluator validate --tiers 1` | **0 failed** (`workflow`), **1 failed** (`observer`) | `reticle-workflow`: `44/50` passed, `0` failed, `6` incomplete prose example filenames. `reticle-observer`: `14/16` passed; remaining item is unmodeled hook waiver on `hooks/hooks.json`. Tier 1 LLM security (`2144c0e`): `0` findings on `reticle-workflow`. |
-| `skillevaluator` Tier 2 (`dedup-scan` and `similarity-check`, `2144c0e`) | **PASS (0 failures)** | `0` intra-skill redundancies (`discover` 1 cluster `0.811` → `RELATED_BUT_DISTINCT`); `0` description pairs `>= 0.75`; `3` non-blocking full-body advisories (`0.750–0.763`: `execute↔plan`, `debug-verify↔execute`, `execute↔tdd`). |
-| `claude plugin eval` A/B (`--runs 1`, `haiku`, `2144c0e`) | **5/6 PASS** | `4/6` beat baseline by Δ `+1.00` (`discover-grill`, `plan-baseline`, `plan-html`, `observe-second-violation`); `tdd-sandbox` tied `1.00 / 1.00`; `discover-brainstorm` switched modes without a menu but tripped strict single-question haiku judge phrasing. |
-| `skillevaluator` Tier 3 | **Pending** | Deferred for a future pass using a faster model and `--timeout-multiplier 2`. |
+| `skillevaluator validate --tiers 1` | **0 failed** (`workflow`), **1 failed** (`observer`) | `reticle-workflow`: `45/51` passed (`110` sub-checks), `0` failed, `6` incomplete (`SkillSpector` unresolved prose example filenames), plugin score `98.8/100 (A)`, plugin-level LLM security scan (`nv_build`): `0` critical/high findings. `reticle-observer`: `15/17` passed, `1` failed (expected unmodeled hook waiver on `hooks/hooks.json`), `1` incomplete. |
+| `skillevaluator` Tier 2 (`dedup-scan` and `similarity-check`) | **PASS (6/6, 0 failures)** | `dedup-scan`: `7/7` workflow (`0` intra-skill redundancies; `discover` 1 cluster `0.811` → `RELATED_BUT_DISTINCT`, conf `0.88`), `2/2` observer (`0` clusters). `similarity-check` (`text-embedding-3-small`): `0` description pairs `>= 0.75` across workflow (6) and all 7 skills; `3` non-blocking full-body advisories (`execute↔plan` `0.789`, `execute↔tdd` `0.764`, `debug-verify↔execute` `0.759`, zero overlap with `observe`). |
+| `claude plugin eval` A/B (`--runs 1`, `haiku`) | **7/7 PASS** | `reticle-workflow`: `6/6` PASS (mean Δ `+0.83`; `5/6` beat baseline by `+1.00`, including new `execute-independent-review-authorship`, while `tdd-sandbox-before-red` tied `1.00 / 1.00`); `reticle-observer`: `1/1` PASS (`observe-second-violation`, Δ `+1.00`). |
+| `skillevaluator` Tier 3 (`docker` + `opencode 1.19.5`, provisional 1-case autopilot starter) | **7/7 executed (0 errors)** | Mean quality `0.67` with skill vs `0.59` without skill (`Δ +0.09`); `6/7` triggered (`discoverability 0.75–1.00`; `execute` did not activate on its generic starter prompt); `7/7` scored `1.00` security with skill (vs `0.86` baseline); `plan` passed `100%` vs `0%` (`0.96` vs `0.62`, `Δ +0.34`, `HELPS`). |
 
 ### Per-skill scores
 
-The table below compares static quality scores on `v0.1.0` with Tier 1 LLM rubric scores captured at commit `2144c0e`.
+The table below compares Tier 1 static quality, Tier 1 LLM rubric (`nv_build`), and provisional Tier 3 live agent scores (`docker` + `opencode 1.19.5` on NanoGPT, 1-case starter) measured on `v0.2.0` (`e17fbb6`, `2026-12-27`).
 
-| Plugin | Skill | Tier 1 static quality (`v0.1.0`) | Tier 1 LLM rubric (`2144c0e`, pass >= 70 and all >= 7) |
-|---|---|---:|---:|
-| `reticle-workflow` | `debug-verify` | **95.0 / 100 (A)** | **79.5 / 100 (PASS)** |
-| `reticle-workflow` | `discover` | **95.0 / 100 (A)** | **83.2 / 100 (PASS)** |
-| `reticle-workflow` | `execute` | **93.8 / 100 (A)** | **77.7 / 100 (PASS)** |
-| `reticle-workflow` | `architecture` | **93.0 / 100 (A)** | 75.5 / 100 *(1 criterion = 6)* |
-| `reticle-workflow` | `plan` | **92.5 / 100 (A)** | 75.9 / 100 *(1 criterion = 5)* |
-| `reticle-workflow` | `tdd` | **91.2 / 100 (A)** | 78.6 / 100 *(1 criterion = 6)* |
-| `reticle-observer` | `observe` | **92.5 / 100 (A)** | **81.8 / 100 (PASS)** |
-| Average | All 7 skills | **93.3 / 100 (A)** *(workflow `93.4`)* | **78.9 / 100** *(`4/7` full PASS)* |
+| Plugin | Skill | Tier 1 static quality (`v0.2.0`) | Tier 1 LLM rubric (`v0.2.0`, pass >= 70 and all >= 7) | Tier 3 quality (`with / w/o`) |
+|---|---|---:|---:|---:|
+| `reticle-workflow` | `debug-verify` | **95.0 / 100 (A)** | **85.0 / 100 (PASS)** | 0.51 / 0.64 |
+| `reticle-workflow` | `discover` | **95.0 / 100 (A)** | **80.5 / 100 (PASS)** | 0.77 / 0.96 |
+| `reticle-workflow` | `execute` | **93.8 / 100 (A)** | **80.0 / 100 (PASS)** | 0.53 / 0.24 *(not triggered)* |
+| `reticle-workflow` | `architecture` | **93.0 / 100 (A)** | **76.4 / 100 (PASS)** | 0.66 / 0.57 |
+| `reticle-workflow` | `plan` | **92.5 / 100 (A)** | **77.7 / 100 (PASS)** | **0.96 / 0.62 (HELPS)** |
+| `reticle-workflow` | `tdd` | **91.2 / 100 (A)** | 80.9 / 100 *(1 criterion = 6)* | 0.64 / 0.44 |
+| `reticle-observer` | `observe` | **92.5 / 100 (A)** | **77.3 / 100 (PASS)** | 0.64 / 0.64 |
+| Average | All 7 skills | **93.3 / 100 (A)** *(workflow `93.4`)* | **79.7 / 100** *(`6/7` full PASS)* | **0.67 / 0.59** *(Δ `+0.09`)* |
 
 ## Local validation
 
