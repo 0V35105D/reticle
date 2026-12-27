@@ -11,6 +11,8 @@ metadata:
 
 Write the failing test first, watch it fail for the right reason, write the smallest change to pass, then refactor cleanly while green.
 
+**Prerequisites & runner:** Guidance-only skill (zero bundled scripts or configuration flags). Run each Red → Green → Refactor step with the project's existing test runner (for example `python3 -m unittest`, `pytest -q`, `npm test`, or `go test ./...`), targeting only the affected test file during the inner loop.
+
 ## 1. Agree on Seams First
 
 A **seam** is the public boundary where behavior is observed without reaching inside a module (CLI flags, HTTP routes, exported functions, file formats).
@@ -31,7 +33,9 @@ A RED run executes the **old buggy code for real**. Whenever a test asserts that
 - Stub or isolate the boundary **before** the first run (fake `PATH` bin dir, temp `HOME`/workspace, loopback/mock transport, subprocess stub).
 - Copy this requirement explicitly into delegated subagent briefs.
 
-## 4. Worked Example (Sandboxed RED Test)
+## 4. Worked Examples & Trigger Variations
+
+- **Feature with a guarded side effect** (*"Add `--dry-run` to `cleanup_stale_jobs` so it never invokes `systemctl`"*): sandbox `PATH` and a temp directory before the first RED run, then assert the boundary:
 
 ```python
 def test_dry_run_leaves_jobs_and_skips_systemctl(tmp_path, monkeypatch):
@@ -50,6 +54,9 @@ def test_dry_run_leaves_jobs_and_skips_systemctl(tmp_path, monkeypatch):
     assert job_file.read_text() == "pending"
     assert not log.exists()  # systemctl must never run
 ```
+
+- **Bugfix regression at an API/parser seam** (*"Fix the bug where expired tokens return HTTP 500 instead of 401"*): write a failing test through the public request handler with a fixed past expiry timestamp (`assert resp.status == 401` and `resp.json["error"] == "token_expired"`), watch RED fail with `500`, fix the expiry branch minimally, then refactor while green.
+- **Non-trigger / honest exception** (*"Tighten two headings in the onboarding guide"*): skip formal Red → Green and state the non-code exception in closeout.
 
 ## 5. Anti-Patterns to Reject
 

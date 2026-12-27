@@ -119,7 +119,7 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 
 ## Verification and evaluation scores
 
-Unit tests, native plugin validators, `claude plugin eval`, and `skillevaluator 1.5.0` Tiers 1–3 below were measured on `2026-12-27` against `v0.2.0` (code commit `e17fbb6`). Live multi-harness hook smoke checks in the note below were last verified on `v0.1.1` (`2026-12-24`).
+Unit tests, native plugin validators, `claude plugin eval`, and `skillevaluator 1.5.0` Tiers 1–3 below were measured on `2026-12-27` against `v0.2.0` (`e17fbb6`, with `tdd` static quality, `rubric-eval`, and Tier 2 refreshed after adding trigger variations and runner guidance). Live multi-harness hook smoke checks in the note below were last verified on `v0.1.1` (`2026-12-24`).
 
 > [!NOTE]
 Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server (`v0.1.1`). Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
@@ -139,7 +139,7 @@ This table summarizes every verification suite run against `reticle-workflow` an
 | `skillevaluator harness-check` | **PASS (advisory, exit 0)** | `claude-code`, `codex`, and `copilot-cli` load cleanly; `openclaw` degraded; `hermes`, `opencode`, and `pi` do not load this plugin manifest format (reported by `skillevaluator 1.5.0`). |
 | `skillevaluator lint-scripts` | **PASS** | `6/6` workflow checks, `1/1` observer check. |
 | `skillevaluator validate --tiers 1` | **0 failed** (`workflow`), **1 failed** (`observer`) | `reticle-workflow`: `45/51` passed (`110` sub-checks), `0` failed, `6` incomplete (`SkillSpector` unresolved prose example filenames), plugin score `98.8/100 (A)`, plugin-level LLM security scan (`nv_build`): `0` critical/high findings. `reticle-observer`: `15/17` passed, `1` failed (expected unmodeled hook waiver on `hooks/hooks.json`), `1` incomplete. |
-| `skillevaluator` Tier 2 (`dedup-scan` and `similarity-check`) | **PASS (6/6, 0 failures)** | `dedup-scan`: `7/7` workflow (`0` intra-skill redundancies; `discover` 1 cluster `0.811` → `RELATED_BUT_DISTINCT`, conf `0.88`), `2/2` observer (`0` clusters). `similarity-check` (`text-embedding-3-small`): `0` description pairs `>= 0.75` across workflow (6) and all 7 skills; `3` non-blocking full-body advisories (`execute↔plan` `0.789`, `execute↔tdd` `0.764`, `debug-verify↔execute` `0.759`, zero overlap with `observe`). |
+| `skillevaluator` Tier 2 (`dedup-scan` and `similarity-check`) | **PASS (6/6, 0 failures)** | `dedup-scan`: `7/7` workflow (`0` intra-skill redundancies; `discover` 1 cluster `0.811` → `RELATED_BUT_DISTINCT`, conf `0.88`), `2/2` observer (`0` clusters). `similarity-check` (`text-embedding-3-small`): `0` description pairs `>= 0.75` across workflow (6) and all 7 skills; `3` non-blocking full-body advisories (`execute↔plan` `0.789`, `execute↔tdd` `0.772`, `debug-verify↔execute` `0.759`, zero overlap with `observe`). |
 | `claude plugin eval` A/B (`--runs 1`, `haiku`) | **7/7 PASS** | `reticle-workflow`: `6/6` PASS (mean Δ `+0.83`; `5/6` beat baseline by `+1.00`, including new `execute-independent-review-authorship`, while `tdd-sandbox-before-red` tied `1.00 / 1.00`); `reticle-observer`: `1/1` PASS (`observe-second-violation`, Δ `+1.00`). |
 | `skillevaluator` Tier 3 (`docker` + `opencode 1.19.5`, provisional 1-case autopilot starter) | **7/7 executed (0 errors)** | Mean quality `0.67` with skill vs `0.59` without skill (`Δ +0.09`); `6/7` triggered (`discoverability 0.75–1.00`; `execute` did not activate on its generic starter prompt); `7/7` scored `1.00` security with skill (vs `0.86` baseline); `plan` passed `100%` vs `0%` (`0.96` vs `0.62`, `Δ +0.34`, `HELPS`). |
 
@@ -154,9 +154,9 @@ The table below compares Tier 1 static quality, Tier 1 LLM rubric (`nv_build`), 
 | `reticle-workflow` | `execute` | **93.8 / 100 (A)** | **80.0 / 100 (PASS)** | 0.53 / 0.24 *(not triggered)* |
 | `reticle-workflow` | `architecture` | **93.0 / 100 (A)** | **76.4 / 100 (PASS)** | 0.66 / 0.57 |
 | `reticle-workflow` | `plan` | **92.5 / 100 (A)** | **77.7 / 100 (PASS)** | **0.96 / 0.62 (HELPS)** |
-| `reticle-workflow` | `tdd` | **91.2 / 100 (A)** | 80.9 / 100 *(1 criterion = 6)* | 0.64 / 0.44 |
+| `reticle-workflow` | `tdd` | **91.2 / 100 (A)** | **81.4 / 100 (PASS)** | 0.64 / 0.44 |
 | `reticle-observer` | `observe` | **92.5 / 100 (A)** | **77.3 / 100 (PASS)** | 0.64 / 0.64 |
-| Average | All 7 skills | **93.3 / 100 (A)** *(workflow `93.4`)* | **79.7 / 100** *(`6/7` full PASS)* | **0.67 / 0.59** *(Δ `+0.09`)* |
+| Average | All 7 skills | **93.3 / 100 (A)** *(workflow `93.4`)* | **79.8 / 100** *(`7/7` full PASS)* | **0.67 / 0.59** *(Δ `+0.09`)* |
 
 ## Local validation
 
