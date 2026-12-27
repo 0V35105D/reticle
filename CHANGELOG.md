@@ -15,8 +15,8 @@ This file documents notable changes to Reticle.
 
 ### Changed
 
-- Upgraded `execute` with blind Round-1 review, builder/inspector separation and coordinator takeover re-inspection, structured verdict arbitration, superseded-passage plan sweeps, anonymous `"A"`/`"B"` technical tie-breaks, staging copy-in verification, and shell prefix-wildcard warnings.
-- Refined `discover` (batch Recon Assumptions Ledger, two-tier costly vs reversible decisions), `plan` (plan-text approval invalidation, superseded-passage sweeps, real-output and old-vs-new proof checks), `tdd` (legitimate regression vs tautological tests), `debug-verify` (real upstream output, A/B replacement comparisons, `--no-renames` plus untracked diff checks), `architecture` (strict domain-only `CONTEXT.md` with `Not:` bans and 3-part ADR gate), and `observe` (headless-guest controls and shell prefix-wildcard warning).
+- Upgraded `execute` with blind Round-1 review, builder/inspector separation and user-approved coordinator takeover re-inspection, structured verdict arbitration, superseded-passage plan sweeps with re-approval, anonymous `"A"`/`"B"` technical tie-breaks, staging copy-in verification, and trailing command-wildcard warnings.
+- Refined `discover` (batch assumptions ledger, two-tier costly vs reversible decisions), `plan` (substantive-edit approval invalidation with mutable `Status:` exempted, superseded-passage sweeps with re-approval, real-output and old-vs-new proof checks), `tdd` (legitimate regression vs tautological tests), `debug-verify` (real upstream output, A/B replacement comparisons, `--no-renames` plus untracked diff checks), `architecture` (strict domain-only `CONTEXT.md` with `Not:` bans and 3-part ADR gate), and `observe` (headless-guest controls and trailing-wildcard allowlist hygiene).
 
 ## [0.1.1] - 2026-12-24
 

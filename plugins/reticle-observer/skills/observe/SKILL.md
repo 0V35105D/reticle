@@ -86,7 +86,7 @@ python3 "<scripts>/reticle_obs.py" set <id> --status actioned --resolved YYYY-MM
 
 ## 5. Opt-In Shell Guard Config
 
-Command-position `pkill -f` / `killall` protection is always enabled. To enable the optional full-desktop capture guard, create `<workspace>/skill-observations/reticle-observer.json`:
+Command-position `pkill -f` / `killall` protection is enabled by default whenever observer hooks are active. To enable the optional full-desktop capture guard, create `<workspace>/skill-observations/reticle-observer.json`:
 
 ```json
 {
@@ -97,5 +97,5 @@ Command-position `pkill -f` / `killall` protection is always enabled. To enable 
 
 Verify config loading with `python3 -B "<scripts>/reticle_hook.py" --agent claude --event pre-tool-use` (sample JSON on stdin) or `python3 "<scripts>/reticle_obs.py" doctor`. If the config file is absent or malformed, the optional guard stays off (fail-open).
 
-- **Headless guests & disabling hooks:** Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks). When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
+- **Headless guests & disabling hooks:** Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks); `RETICLE_DISABLE_HOOKS=1` takes precedence over guest variables. When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set and `RETICLE_DISABLE_HOOKS=1` is not set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
 - **Shell allowlist hygiene:** Avoid trailing wildcards like `Bash(python3 .../reticle_obs.py*)`, which also approve mutating subcommands (`new`, `set`, `archive`) and arbitrary arguments. Allowlist only narrow read-only subcommands (e.g., `... scan *`).

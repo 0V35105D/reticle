@@ -24,13 +24,46 @@ import reticle_hook  # noqa: E402
 import reticle_obs  # noqa: E402
 
 
-def _run(cmd: list[str], *, stdin: str = "", env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _hook_env(env: dict[str, str] | None = None) -> dict[str, str]:
     merged_env = os.environ.copy()
     for key in ("RETICLE_DISABLE_HOOKS", "COUNCIL_GUEST", "JURY_GUEST"):
         merged_env.pop(key, None)
     if env:
         merged_env.update(env)
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=merged_env, check=False)
+    return merged_env
+
+
+def _run(cmd: list[str], *, stdin: str = "", env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=_hook_env(env), check=False)
+
+
+def _run_strict_stdin(cmd: list[str], *, stdin: str, env: dict[str, str] | None = None) -> tuple[int, str, str]:
+    data = stdin.encode("utf-8")
+    view = memoryview(data)
+    with subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+        env=_hook_env(env),
+    ) as proc:
+        assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+        try:
+            written = 0
+            while written < len(view):
+                chunk = proc.stdin.write(view[written:])
+                assert chunk and chunk > 0, "short zero-byte write to hook stdin"
+                written += chunk
+            proc.stdin.close()
+            out = proc.stdout.read().decode("utf-8")
+            err = proc.stderr.read().decode("utf-8")
+            rc = proc.wait(timeout=10)
+            return (rc, out, err)
+        except BaseException:
+            proc.kill()
+            proc.wait(timeout=10)
+            raise
 
 
 class TestReticleObs(unittest.TestCase):
@@ -472,20 +505,20 @@ class TestMultiHarnessHooks(unittest.TestCase):
         # Large (~300 KB) payloads must drain cleanly instead of triggering BrokenPipeError.
         large_payload = json.dumps({"tool_input": {"command": "echo " + ("x" * 300_000)}})
         with self.subTest(mode="large-payload-disable"):
-            res_large_off = _run(
+            res_large_off = _run_strict_stdin(
                 [sys.executable, str(HOOK_SCRIPT), "--agent", "claude", "--event", "pre-tool-use", "--workspace", str(self.ws)],
                 stdin=large_payload,
                 env={"RETICLE_DISABLE_HOOKS": "1"},
             )
-            self.assertEqual((res_large_off.returncode, res_large_off.stdout, res_large_off.stderr), (0, "", ""))
+            self.assertEqual(res_large_off, (0, "", ""))
 
         with self.subTest(mode="large-payload-guest"):
-            res_large_guest = _run(
+            res_large_guest = _run_strict_stdin(
                 [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "session-start", "--workspace", str(self.ws)],
                 stdin=large_payload,
                 env={"COUNCIL_GUEST": "1"},
             )
-            self.assertEqual((res_large_guest.returncode, res_large_guest.stdout, res_large_guest.stderr), (0, "", ""))
+            self.assertEqual(res_large_guest, (0, "", ""))
 
 
 if __name__ == "__main__":

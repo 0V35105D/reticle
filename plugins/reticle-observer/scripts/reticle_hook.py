@@ -505,10 +505,6 @@ def _parse_stdin_json(raw: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _read_stdin_json() -> dict:
-    return _parse_stdin_json(_drain_stdin())
-
-
 def _emit_session_start(agent: str, msg: str, event_name: str = "SessionStart") -> None:
     if agent == "antigravity":
         payload = {"injectSteps": [{"systemMessage": {"systemMessage": msg}}]}

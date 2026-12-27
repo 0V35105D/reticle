@@ -28,7 +28,16 @@ FORBIDDEN_PATTERNS = (
 )
 
 
-YAML_INDICATOR_PREFIXES = ("[", "{", "*", "&", "!", "|", ">", "%", "@", "`")
+YAML_INDICATOR_PREFIXES = ("[", "]", "{", "}", ",", "*", "&", "!", "|", ">", "%", "@", "`")
+YAML_SIMPLE_ESCAPES = set('0abtnvfre "/\\N_LP\t')
+YAML_HEX_ESCAPE_WIDTHS = {"x": 2, "u": 4, "U": 8}
+HEX_DIGITS = set("0123456789abcdefABCDEF")
+
+
+def _extract_markdown_links(text: str) -> list[str]:
+    cleaned = re.sub(r"```.*?```", "", text, flags=re.S)
+    cleaned = re.sub(r"`[^`]*`", "", cleaned)
+    return re.findall(r"\[[^\]]*\]\(([^)]+)\)", cleaned)
 
 
 def _validate_yaml_scalar(raw_val: str, context: str) -> None:
@@ -43,6 +52,16 @@ def _validate_yaml_scalar(raw_val: str, context: str) -> None:
                 ch = inner[i]
                 if ch == "\\":
                     assert i + 1 < len(inner), f"{context}: trailing escape in quoted string"
+                    esc = inner[i + 1]
+                    if esc in YAML_HEX_ESCAPE_WIDTHS:
+                        width = YAML_HEX_ESCAPE_WIDTHS[esc]
+                        hex_part = inner[i + 2 : i + 2 + width]
+                        assert len(hex_part) == width and all(c in HEX_DIGITS for c in hex_part), (
+                            f"{context}: invalid \\{esc} escape in quoted string"
+                        )
+                        i += 2 + width
+                        continue
+                    assert esc in YAML_SIMPLE_ESCAPES, f"{context}: invalid escape \\{esc} in quoted string"
                     i += 2
                     continue
                 assert ch != '"', f"{context}: unescaped inner double quote"
@@ -56,6 +75,7 @@ def _validate_yaml_scalar(raw_val: str, context: str) -> None:
                     continue
                 i += 1
         return
+    assert "\t" not in raw_val, f"{context}: unquoted description contains tab"
     assert ": " not in raw_val, f"{context}: unquoted description contains ': '"
     assert not raw_val.endswith(":"), f"{context}: unquoted description ends with ':'"
     assert " #" not in raw_val, f"{context}: unquoted description contains ' #' comment delimiter"
@@ -208,9 +228,7 @@ class TestReticleBundle(unittest.TestCase):
         skip_re = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:|#")
         for path in sorted(md_files):
             text = path.read_text(encoding="utf-8")
-            cleaned = re.sub(r"```.*?```", "", text, flags=re.S)
-            cleaned = re.sub(r"`[^`]*`", "", cleaned)
-            for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", cleaned):
+            for link in _extract_markdown_links(text):
                 if skip_re.match(link):
                     continue
                 target = link.split("#", 1)[0]
@@ -234,8 +252,17 @@ class TestReticleBundle(unittest.TestCase):
             "'unterminated",
             "foo: bar",
             "[list]",
+            ",foo",
+            "]foo",
+            "}foo",
+            "foo\tbar",
+            "foo\t# bar",
+            "foo:\tbar",
             "'it's bad'",
             '"bad\\',
+            '"bad\\q"',
+            '"bad\\u12"',
+            '"bad\\xZZ"',
         )
         for sample in invalid:
             with self.subTest(invalid=sample):
@@ -247,6 +274,7 @@ class TestReticleBundle(unittest.TestCase):
             '"Has: colon and # hash"',
             "'It''s fine'",
             '"Escaped \\"quote\\" inside"',
+            '"ok \\n \\u0041 \\x41 \\\\"',
         )
         for sample in valid:
             with self.subTest(valid=sample):
@@ -254,11 +282,16 @@ class TestReticleBundle(unittest.TestCase):
 
     def test_execute_cross_model_reference_exists(self) -> None:
         skill = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "execute" / "SKILL.md"
-        self.assertIn("references/cross-model-review.md", skill.read_text(encoding="utf-8"))
+        targets = {
+            link.strip().split()[0].split("#", 1)[0]
+            for link in _extract_markdown_links(skill.read_text(encoding="utf-8"))
+            if link.strip()
+        }
+        self.assertIn("references/cross-model-review.md", targets)
         ref = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "execute" / "references" / "cross-model-review.md"
         self.assertTrue(ref.is_file(), f"missing reference: {ref}")
         text = ref.read_text(encoding="utf-8")
-        for term in ("claude", "codex", "agy", "Antigravity", "write_file(*)", "mcp(*)", "APPROVED", "REVISE", "BLOCKED", "realpath"):
+        for term in ("claude", "codex", "agy", "Antigravity", "--disallowedTools", "write_file(*)", "mcp(*)", "APPROVED", "REVISE", "BLOCKED", "realpath"):
             with self.subTest(term=term):
                 self.assertIn(term, text)
 

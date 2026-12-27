@@ -119,7 +119,7 @@ Each plugin shares one `skills/` source of truth across three harness manifest l
 
 ## Verification and evaluation scores
 
-Offline unit tests and native plugin validators below were measured on `2026-12-27` against `v0.2.0` (`release/v0.2.0`). Prior live and SkillEvaluator checks reflect their recorded dates and commits.
+Offline unit tests and native plugin validators below were measured on `2026-12-27` against `v0.2.0` (`release/v0.2.0`). Prior live and SkillEvaluator checks were measured on `2026-12-24` at the versions and commits noted below.
 
 > [!NOTE]
 Live checks passed on Claude, Gemini in T3 Code, and a native Codex subagent on a fresh Codex 0.180.0 server (`v0.1.1`). Each received the observer summary, loaded `debug-verify`, allowed `printf`, and blocked `killall --help` before execution. The guard checks the command name even for help requests.
