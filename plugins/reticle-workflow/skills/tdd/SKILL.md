@@ -54,7 +54,7 @@ def test_dry_run_leaves_jobs_and_skips_systemctl(tmp_path, monkeypatch):
 ## 5. Anti-Patterns to Reject
 
 - **Implementation-coupled tests:** Mocking internal collaborators, calling private helpers, or asserting internal storage instead of the public interface.
-- **Tautological tests:** Recomputing the expected result using the same formula/logic as production code, or asserting constants against themselves. Derive expected values independently.
+- **Tautological tests:** Recomputing the expected result using the same formula/logic as production code, or asserting constants against themselves. Derive expected values independently. (Legitimate regression tests remain valid during review even if they do not map to a newly written spec sentence; reject only tests that blindly endorse whatever the implementation happens to do.)
 - **Over-broad assertions:** Checking only exit code `0` or non-empty output when exact schema, state, or refusal behavior is the contract.
 
 ## 6. Honest Exceptions

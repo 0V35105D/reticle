@@ -26,14 +26,14 @@ Store committed docs in harness-neutral locations:
 3. **Goals / Non-goals / Anti-goals:** `Anti-goals` name outcomes that fail even if the code technically works.
 4. **Approaches considered:** Short table (`Approach | Trade-off | Outcome`) recording why rejected options lost.
 5. **Design / Contract:** Behavior, data shapes, ownership boundaries, error/refusal contract, and any pre-planning probe results.
-6. **Verification strategy:** What automated and manual checks prove success — no pasted implementations.
+6. **Verification strategy:** What automated and manual checks prove success — no pasted implementations. Verify against the upstream producer's real output (not only hand-written samples), and when replacing existing code, compare old vs new behavior on identical inputs.
 7. **Left to the builder:** Explicit implementation freedom boundary so the plan does not over-specify.
 
 ## 3. Plan Contract (`docs/plans/`)
 
 1. **Header:** `Status`, `Goal` (1–2 lines), `Architecture` (3–5 lines), `Stack` (pinned versions with measurement date), `Spec` link.
 2. **Baseline (dated, before any change):** Run every project-wide check command (test, typecheck, build, lint) *and* state invariant once against the current tree. Record exact commands, pass counts, runtime, and known pre-existing failures (marked out of scope). Only per-task RED tests for unwritten code are exempt.
-3. **Global Constraints:** Hard invariants, offline/temp-dir/fake-`PATH` isolation rules, refusal format, and git/branch rule (omit commit steps if the directory is not a git repo).
+3. **Global Constraints:** Hard invariants, offline/temp-dir/fake-`PATH` isolation rules, refusal format, and git/branch rule (omit commit steps if the directory is not a git repo). Plan approval binds to the exact plan text (any edit invalidates prior approval). When revising behavior, sweep every superseded passage — including acceptance criteria — in the same round rather than appending a contradicting addendum.
 4. **Review Focus:** 3–5 concrete edge cases or failure modes, each pinned to a named test or gate.
 5. **File Map & Shared Files:** Table with `Path | Action ([NEW|MODIFY|DELETE]) | Written by (hand / generated) | Task | Responsibility`. Explicitly list every file touched by 2+ tasks and flag any file that code writes at runtime while another task edits it by hand (require a test against the hand-edited shape).
 6. **Tasks:** Ordered, reviewable increments containing:

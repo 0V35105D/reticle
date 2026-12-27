@@ -28,8 +28,12 @@ FORBIDDEN_PATTERNS = (
 )
 
 
+YAML_INDICATOR_PREFIXES = ("[", "{", "*", "&", "!", "|", ">", "%", "@", "`")
+
+
 def _parse_frontmatter(path: Path) -> dict[str, str]:
     text = path.read_text(encoding="utf-8")
+    assert not text.startswith("\ufeff"), f"{path}: unexpected UTF-8 BOM"
     assert text.startswith("---\n"), f"{path}: missing opening ---"
     parts = text.split("---\n", 2)
     assert len(parts) >= 3, f"{path}: missing closing ---"
@@ -37,7 +41,18 @@ def _parse_frontmatter(path: Path) -> dict[str, str]:
     for line in parts[1].splitlines():
         if ":" in line and not line.startswith((" ", "\t")):
             k, v = line.split(":", 1)
-            fm[k.strip()] = v.strip().strip('"').strip("'")
+            key = k.strip()
+            raw_val = v.strip()
+            if key == "description" and raw_val:
+                quoted = (raw_val.startswith('"') and raw_val.endswith('"')) or (
+                    raw_val.startswith("'") and raw_val.endswith("'")
+                )
+                if not quoted:
+                    assert ": " not in raw_val, f"{path}: unquoted description contains ': '"
+                    assert not raw_val.startswith(YAML_INDICATOR_PREFIXES), (
+                        f"{path}: unquoted description starts with YAML indicator char"
+                    )
+            fm[key] = raw_val.strip('"').strip("'")
     return fm
 
 
@@ -154,6 +169,37 @@ class TestReticleBundle(unittest.TestCase):
         self.assertIn("navigator.clipboard.writeText", html)
         self.assertIn("execCommand", html)
         self.assertIn("aria-pressed", html)
+
+    def test_relative_markdown_links_resolve(self) -> None:
+        md_files: list[Path] = [REPO_ROOT / "README.md", REPO_ROOT / "evals" / "README.md"]
+        md_files.extend(
+            p for p in (REPO_ROOT / "plugins").rglob("*.md")
+            if not ("evals" in p.parts and "results" in p.parts)
+        )
+        skip_re = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:|#")
+        for path in sorted(md_files):
+            text = path.read_text(encoding="utf-8")
+            cleaned = re.sub(r"```.*?```", "", text, flags=re.S)
+            cleaned = re.sub(r"`[^`]*`", "", cleaned)
+            for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", cleaned):
+                if skip_re.match(link):
+                    continue
+                target = link.split("#", 1)[0]
+                if not target:
+                    continue
+                with self.subTest(file=str(path.relative_to(REPO_ROOT)), link=link):
+                    self.assertTrue(
+                        (path.parent / target).exists(),
+                        f"{path.relative_to(REPO_ROOT)}: broken relative link {link}",
+                    )
+
+    def test_execute_cross_model_reference_exists(self) -> None:
+        ref = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "execute" / "references" / "cross-model-review.md"
+        self.assertTrue(ref.is_file(), f"missing reference: {ref}")
+        text = ref.read_text(encoding="utf-8")
+        for term in ("claude", "codex", "agy", "Antigravity", "APPROVED", "REVISE", "BLOCKED", "realpath"):
+            with self.subTest(term=term):
+                self.assertIn(term, text)
 
 
 if __name__ == "__main__":

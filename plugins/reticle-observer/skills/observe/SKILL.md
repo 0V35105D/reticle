@@ -96,3 +96,6 @@ Command-position `pkill -f` / `killall` protection is always enabled. To enable 
 ```
 
 Verify config loading with `python3 -B "<scripts>/reticle_hook.py" --agent claude --event pre-tool-use` (sample JSON on stdin) or `python3 "<scripts>/reticle_obs.py" doctor`. If the config file is absent or malformed, the optional guard stays off (fail-open).
+
+- **Headless guests & disabling hooks:** Set `RETICLE_DISABLE_HOOKS=1` to suppress all observer hooks across every harness (including headless Antigravity, where CLI flags cannot disable plugin hooks). When `COUNCIL_GUEST=1` or `JURY_GUEST=1` is set, `SessionStart` and `SubagentStart` stay silent while `PreToolUse` safety guards remain active.
+- **Shell allowlist hygiene:** Avoid prefix wildcards like `Bash(python3 .../reticle_obs.py*)`, which also approve chained commands (`&&`, `;`, `|`, `$(...)`).

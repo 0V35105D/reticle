@@ -28,8 +28,8 @@ Before locking a significant module or boundary:
 
 ## 3. Domain Modeling & ADRs
 
-- **`CONTEXT.md`** (project-level glossary): Keep concise — canonical domain terms, entity boundaries, invariants, and terms to avoid. Link from specs/plans instead of redefining terms everywhere.
-- **ADRs (`docs/adr/NNNN-slug.md`):** Record only hard-to-reverse architectural choices (status, context, decision, alternatives rejected, consequences). Keep them short (<60 lines).
+- **`CONTEXT.md`** (project-level glossary): Admit only domain terms (exclude generic programming terms like `retry`, `handler`, or `cache`), include an explicit `Not:` synonym-ban line per term, and create lazily on the first settled term. For multi-context repos, add a root `CONTEXT-MAP.md` pointing to each context's folder and `CONTEXT.md`. Link from specs/plans instead of redefining terms everywhere.
+- **ADRs (`docs/adr/NNNN-slug.md`):** Write one only when all three criteria hold: (1) reversal is expensive, (2) a future reader would be puzzled, and (3) a genuine trade-off was made. One crisp paragraph (situation, decision, reason) is a complete ADR; add `Alternatives` or `Consequences` only when they earn their bytes.
 
 ## 4. Deepening Audit
 
