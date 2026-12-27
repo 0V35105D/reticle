@@ -14,9 +14,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "plugins" / "reticle-observer"
 
 
-def _run_handler(handler: dict, payload: dict, workspace: str) -> subprocess.CompletedProcess[str]:
+def _run_handler(
+    handler: dict,
+    payload: dict,
+    workspace: str,
+    *,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     """Run one handler as agy does: `sh -c <command>`, cwd = the folder holding hooks.json, JSON on stdin."""
-    env = {**os.environ, "RETICLE_WORKSPACE": workspace, "PLUGIN_ROOT": str(PLUGIN_ROOT)}
+    env = os.environ.copy()
+    for key in ("RETICLE_DISABLE_HOOKS", "COUNCIL_GUEST", "JURY_GUEST"):
+        env.pop(key, None)
+    env.update({"RETICLE_WORKSPACE": workspace, "PLUGIN_ROOT": str(PLUGIN_ROOT)})
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(
         ["sh", "-c", handler["command"]],
         input=json.dumps(payload),
@@ -56,6 +67,33 @@ class TestAntigravityHooksManifest(unittest.TestCase):
             denied = _run_handler(pre, tool_call("pkill -f server"), ws)
             self.assertEqual(denied.returncode, 0, denied.stderr)
             self.assertEqual(json.loads(denied.stdout)["decision"], "deny")
+
+    def test_root_hooks_json_respects_guest_and_disable_env(self) -> None:
+        hooks = json.loads((PLUGIN_ROOT / "hooks.json").read_text(encoding="utf-8"))["reticle-observer"]
+        (session,) = hooks["SessionStart"]
+        (group,) = hooks["PreToolUse"]
+        (pre,) = group["hooks"]
+
+        with tempfile.TemporaryDirectory() as ws:
+            pre_payload = {
+                "hookEventName": "PreToolUse",
+                "cwd": ws,
+                "toolCall": {"name": "run_command", "args": {"CommandLine": "pkill -f server"}},
+            }
+            sess_payload = {"hookEventName": "SessionStart", "cwd": ws}
+
+            guest_sess = _run_handler(session, sess_payload, ws, extra_env={"COUNCIL_GUEST": "1"})
+            self.assertEqual((guest_sess.returncode, guest_sess.stdout), (0, ""), guest_sess.stderr)
+
+            guest_pre = _run_handler(pre, pre_payload, ws, extra_env={"COUNCIL_GUEST": "1"})
+            self.assertEqual(guest_pre.returncode, 0, guest_pre.stderr)
+            self.assertEqual(json.loads(guest_pre.stdout)["decision"], "deny")
+
+            off_sess = _run_handler(session, sess_payload, ws, extra_env={"RETICLE_DISABLE_HOOKS": "1"})
+            self.assertEqual((off_sess.returncode, off_sess.stdout), (0, ""), off_sess.stderr)
+
+            off_pre = _run_handler(pre, pre_payload, ws, extra_env={"RETICLE_DISABLE_HOOKS": "1"})
+            self.assertEqual((off_pre.returncode, off_pre.stdout), (0, ""), off_pre.stderr)
 
 
 if __name__ == "__main__":

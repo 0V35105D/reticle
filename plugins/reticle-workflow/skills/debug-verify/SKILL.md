@@ -22,7 +22,7 @@ Find the root cause before patching, and prove behavior through reality rather t
 
 Apply every item relevant to the surface you are verifying:
 
-1. **Verify through the user's real path.** An internal readiness flag or in-process screenshot proves only that code ran — check rendered output, compositor/browser view, or end-to-end client behavior.
+1. **Verify through the user's real path.** An internal readiness flag or in-process screenshot proves only that code ran — check rendered output, compositor/browser view, or end-to-end client behavior. Feed real upstream producer output (not only hand-written samples), compare old vs new implementations on identical inputs when replacing code, and inspect both tracked diffs (`--no-renames`) and untracked files before calling a change clean.
 2. **Check idle/edge states & log noise.** Always-on hooks, overlays, or pollers must guard missing state (startup, empty input, teardown). Count unexpected exceptions in logs — high noise hides real bugs.
 3. **Read back state after mutations.** Treat unknown-command, not-found, or parse errors as failures. Read back the resulting flag, file, field, or API response rather than assuming the command worked.
 4. **Prove build identity on reused processes.** When reusing a running server or app across rebuilds, trigger a verified reload or check reported build ID/version/hash against disk. Prefer fresh launches when bisecting.

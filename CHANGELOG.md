@@ -4,6 +4,20 @@ This file documents notable changes to Reticle.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- Cross-model review and multi-harness isolation guide at `plugins/reticle-workflow/skills/execute/references/cross-model-review.md` (tool-enforced boundaries, Claude/Codex/Antigravity sandboxing caveats, structured review schema, snapshot binding, and staging copy-in `realpath` safety), loaded on demand with zero Turn-0 token overhead.
+- Headless-guest hook bypass in `reticle-observer`: `RETICLE_DISABLE_HOOKS=1` suppresses all hooks across every harness, while `COUNCIL_GUEST=1` / `JURY_GUEST=1` suppress `SessionStart` and `SubagentStart` context injection and keep `PreToolUse` safety guards active.
+- Static bundle tests for UTF-8 BOM rejection, YAML-safe frontmatter scalars, relative Markdown link resolution, and `execute` cross-model reference coverage, plus behavioral ablation case `execute-independent-review-authorship`.
+- Acknowledged Chase AI (`chaseai-yt/council`, `MIT`) in `README.md`.
+
+### Changed
+
+- Upgraded `execute` with blind Round-1 review, builder/inspector separation and user-approved coordinator takeover re-inspection, structured verdict arbitration, superseded-passage plan sweeps with re-approval, anonymous `"A"`/`"B"` technical tie-breaks, staging copy-in verification, and trailing command-wildcard warnings.
+- Refined `discover` (batch assumptions ledger, two-tier costly vs reversible decisions), `plan` (substantive-edit approval invalidation with mutable `Status:` exempted, superseded-passage sweeps with re-approval, real-output and old-vs-new proof checks), `tdd` (legitimate regression vs tautological tests), `debug-verify` (real upstream output, A/B replacement comparisons, `--no-renames` plus untracked diff checks), `architecture` (strict domain-only `CONTEXT.md` with `Not:` bans and 3-part ADR gate), and `observe` (headless-guest controls and trailing-wildcard allowlist hygiene).
+
 ## [0.1.1] - 2026-12-24
 
 ### Added

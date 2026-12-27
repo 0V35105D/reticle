@@ -24,11 +24,46 @@ import reticle_hook  # noqa: E402
 import reticle_obs  # noqa: E402
 
 
-def _run(cmd: list[str], *, stdin: str = "", env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _hook_env(env: dict[str, str] | None = None) -> dict[str, str]:
     merged_env = os.environ.copy()
+    for key in ("RETICLE_DISABLE_HOOKS", "COUNCIL_GUEST", "JURY_GUEST"):
+        merged_env.pop(key, None)
     if env:
         merged_env.update(env)
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=merged_env, check=False)
+    return merged_env
+
+
+def _run(cmd: list[str], *, stdin: str = "", env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=_hook_env(env), check=False)
+
+
+def _run_strict_stdin(cmd: list[str], *, stdin: str, env: dict[str, str] | None = None) -> tuple[int, str, str]:
+    data = stdin.encode("utf-8")
+    view = memoryview(data)
+    with subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+        env=_hook_env(env),
+    ) as proc:
+        assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+        try:
+            written = 0
+            while written < len(view):
+                chunk = proc.stdin.write(view[written:])
+                assert chunk and chunk > 0, "short zero-byte write to hook stdin"
+                written += chunk
+            proc.stdin.close()
+            out = proc.stdout.read().decode("utf-8")
+            err = proc.stderr.read().decode("utf-8")
+            rc = proc.wait(timeout=10)
+            return (rc, out, err)
+        except BaseException:
+            proc.kill()
+            proc.wait(timeout=10)
+            raise
 
 
 class TestReticleObs(unittest.TestCase):
@@ -379,6 +414,111 @@ class TestMultiHarnessHooks(unittest.TestCase):
             )
             self.assertEqual(res_s.returncode, 0)
             self.assertIn("injectSteps", res_s.stdout)
+
+    def test_headless_guest_and_disable_env_bypass(self) -> None:
+        for val in ("1", "true"):
+            disable_env = {"RETICLE_DISABLE_HOOKS": val}
+            for agent in ("claude", "antigravity", "codex"):
+                with self.subTest(mode="disable", val=val, agent=agent, event="session-start"):
+                    res = _run(
+                        [sys.executable, str(HOOK_SCRIPT), "--agent", agent, "--event", "session-start", "--workspace", str(self.ws)],
+                        stdin=json.dumps({"source": "startup"}),
+                        env=disable_env,
+                    )
+                    self.assertEqual((res.returncode, res.stdout, res.stderr), (0, "", ""))
+
+                pre_stdin = (
+                    json.dumps({"toolCall": {"args": {"CommandLine": "pkill -f server"}}})
+                    if agent == "antigravity"
+                    else json.dumps({"tool_input": {"command": "pkill -f server"}})
+                )
+                with self.subTest(mode="disable", val=val, agent=agent, event="pre-tool-use"):
+                    res = _run(
+                        [sys.executable, str(HOOK_SCRIPT), "--agent", agent, "--event", "pre-tool-use", "--workspace", str(self.ws)],
+                        stdin=pre_stdin,
+                        env=disable_env,
+                    )
+                    self.assertEqual((res.returncode, res.stdout, res.stderr), (0, "", ""))
+
+            with self.subTest(mode="disable", val=val, agent="codex", event="subagent-start"):
+                res = _run(
+                    [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "subagent-start", "--workspace", str(self.ws)],
+                    stdin=json.dumps({"hook_event_name": "SubagentStart"}),
+                    env=disable_env,
+                )
+                self.assertEqual((res.returncode, res.stdout, res.stderr), (0, "", ""))
+
+        for guest_var in ("COUNCIL_GUEST", "JURY_GUEST"):
+            guest_env = {guest_var: "1"}
+            for agent in ("claude", "antigravity", "codex"):
+                with self.subTest(guest_var=guest_var, agent=agent, event="session-start"):
+                    res = _run(
+                        [sys.executable, str(HOOK_SCRIPT), "--agent", agent, "--event", "session-start", "--workspace", str(self.ws)],
+                        stdin=json.dumps({"source": "startup"}),
+                        env=guest_env,
+                    )
+                    self.assertEqual((res.returncode, res.stdout), (0, ""))
+
+                pre_stdin = (
+                    json.dumps({"toolCall": {"args": {"CommandLine": "pkill -f server"}}})
+                    if agent == "antigravity"
+                    else json.dumps({"tool_input": {"command": "pkill -f server"}})
+                )
+                with self.subTest(guest_var=guest_var, agent=agent, event="pre-tool-use"):
+                    res = _run(
+                        [sys.executable, str(HOOK_SCRIPT), "--agent", agent, "--event", "pre-tool-use", "--workspace", str(self.ws)],
+                        stdin=pre_stdin,
+                        env=guest_env,
+                    )
+                    if agent == "antigravity":
+                        self.assertEqual(res.returncode, 0)
+                        self.assertEqual(json.loads(res.stdout)["decision"], "deny")
+                    else:
+                        self.assertEqual(res.returncode, 2)
+                        self.assertIn("pkill -f", res.stderr)
+
+            with self.subTest(guest_var=guest_var, agent="codex", event="subagent-start"):
+                res = _run(
+                    [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "subagent-start", "--workspace", str(self.ws)],
+                    stdin=json.dumps({"hook_event_name": "SubagentStart"}),
+                    env=guest_env,
+                )
+                self.assertEqual((res.returncode, res.stdout), (0, ""))
+
+        falsey_env = {"RETICLE_DISABLE_HOOKS": "0", "COUNCIL_GUEST": "false"}
+        res_normal = _run(
+            [sys.executable, str(HOOK_SCRIPT), "--agent", "claude", "--event", "session-start", "--workspace", str(self.ws)],
+            stdin=json.dumps({"source": "startup"}),
+            env=falsey_env,
+        )
+        self.assertEqual(res_normal.returncode, 0)
+        self.assertIn("Reticle observer", json.loads(res_normal.stdout)["hookSpecificOutput"]["additionalContext"])
+
+        res_guard = _run(
+            [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "pre-tool-use", "--workspace", str(self.ws)],
+            stdin=json.dumps({"tool_input": {"command": "pkill -f server"}}),
+            env=falsey_env,
+        )
+        self.assertEqual(res_guard.returncode, 2)
+        self.assertIn("pkill -f", res_guard.stderr)
+
+        # Large (~300 KB) payloads must drain cleanly instead of triggering BrokenPipeError.
+        large_payload = json.dumps({"tool_input": {"command": "echo " + ("x" * 300_000)}})
+        with self.subTest(mode="large-payload-disable"):
+            res_large_off = _run_strict_stdin(
+                [sys.executable, str(HOOK_SCRIPT), "--agent", "claude", "--event", "pre-tool-use", "--workspace", str(self.ws)],
+                stdin=large_payload,
+                env={"RETICLE_DISABLE_HOOKS": "1"},
+            )
+            self.assertEqual(res_large_off, (0, "", ""))
+
+        with self.subTest(mode="large-payload-guest"):
+            res_large_guest = _run_strict_stdin(
+                [sys.executable, str(HOOK_SCRIPT), "--agent", "codex", "--event", "session-start", "--workspace", str(self.ws)],
+                stdin=large_payload,
+                env={"COUNCIL_GUEST": "1"},
+            )
+            self.assertEqual(res_large_guest, (0, "", ""))
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ Six skills that guide a coding agent from idea to verified change. The plugin co
 |---|---|
 | `discover` | Brainstorm openly, or settle design decisions through a batch of questions with recommended defaults. |
 | `plan` | Write a spec and an execution plan in Markdown, with an optional HTML page for reviewing decisions. |
-| `execute` | Carry out an approved plan, with pre-flight checks and at most two rounds of review fixes. |
+| `execute` | Carry out an approved plan with pre-flight checks, blind cross-model review and cold inspection, and at most two rounds of review fixes. |
 | `tdd` | Write a failing test first, with side effects sandboxed, then make it pass and refactor. |
 | `debug-verify` | Find a bug's root cause and check the fix through the path a user would take. |
 | `architecture` | Design module boundaries, audit shallow wrappers, and record architecture decisions. |

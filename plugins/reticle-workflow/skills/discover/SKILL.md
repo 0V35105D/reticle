@@ -34,6 +34,7 @@ Ask the **whole current frontier round at once** as numbered questions (`Q1..Qn`
 ```
 
 - **Keep recommendations tight.** Users often bulk-approve defaults; never pad a recommendation with speculative scope or extra abstractions.
+- **Two-tier decisions:** Separate **costly-to-reverse decisions** (state recommendation plus the *cost of guessing wrong*) from cheap reversible defaults (batch cleanly or leave to the builder).
 - **Rigor knob** (state or honor user override):
   - `minimal` — 1 short round (2–4 blockers only), then build or commit.
   - `standard` *(default)* — 1–2 rounds covering scope, interfaces, failure modes, and verification.
@@ -44,6 +45,7 @@ Ask the **whole current frontier round at once** as numbered questions (`Q1..Qn`
 
 Look up repository, config, and environment facts *before* asking the user anything answerable from disk.
 
+- **Batch assumptions ledger:** After reading the codebase and docs, present discovered assumptions once as a numbered batch with source paths or links (*"Confirm or correct in one pass; unmarked items are treated as confirmed"*) instead of dripping assumptions out one by one.
 - **Subagent fallback:** Use a read-only subagent to gather facts **only** when the current host allows spawning subagents unasked. Otherwise, inspect the facts inline before asking the round — and disclose in one line if the round waited on lookups.
 
 ## 5. Size the Work & Hand Off

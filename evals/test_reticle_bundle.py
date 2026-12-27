@@ -28,8 +28,68 @@ FORBIDDEN_PATTERNS = (
 )
 
 
+YAML_INDICATOR_PREFIXES = ("[", "]", "{", "}", ",", "*", "&", "!", "|", ">", "%", "@", "`")
+YAML_SIMPLE_ESCAPES = set('0abtnvfre "/\\N_LP\t')
+YAML_HEX_ESCAPE_WIDTHS = {"x": 2, "u": 4, "U": 8}
+HEX_DIGITS = set("0123456789abcdefABCDEF")
+
+
+def _extract_markdown_links(text: str) -> list[str]:
+    cleaned = re.sub(r"```.*?```", "", text, flags=re.S)
+    cleaned = re.sub(r"`[^`]*`", "", cleaned)
+    return re.findall(r"\[[^\]]*\]\(([^)]+)\)", cleaned)
+
+
+def _validate_yaml_scalar(raw_val: str, context: str) -> None:
+    assert raw_val, f"{context}: empty scalar"
+    if raw_val[0] in ("'", '"'):
+        quote = raw_val[0]
+        assert len(raw_val) >= 2 and raw_val[-1] == quote, f"{context}: unmatched quote"
+        inner = raw_val[1:-1]
+        if quote == '"':
+            i = 0
+            while i < len(inner):
+                ch = inner[i]
+                if ch == "\\":
+                    assert i + 1 < len(inner), f"{context}: trailing escape in quoted string"
+                    esc = inner[i + 1]
+                    if esc in YAML_HEX_ESCAPE_WIDTHS:
+                        width = YAML_HEX_ESCAPE_WIDTHS[esc]
+                        hex_part = inner[i + 2 : i + 2 + width]
+                        assert len(hex_part) == width and all(c in HEX_DIGITS for c in hex_part), (
+                            f"{context}: invalid \\{esc} escape in quoted string"
+                        )
+                        i += 2 + width
+                        continue
+                    assert esc in YAML_SIMPLE_ESCAPES, f"{context}: invalid escape \\{esc} in quoted string"
+                    i += 2
+                    continue
+                assert ch != '"', f"{context}: unescaped inner double quote"
+                i += 1
+        else:
+            i = 0
+            while i < len(inner):
+                if inner[i] == "'":
+                    assert i + 1 < len(inner) and inner[i + 1] == "'", f"{context}: unescaped inner single quote"
+                    i += 2
+                    continue
+                i += 1
+        return
+    assert "\t" not in raw_val, f"{context}: unquoted description contains tab"
+    assert ": " not in raw_val, f"{context}: unquoted description contains ': '"
+    assert not raw_val.endswith(":"), f"{context}: unquoted description ends with ':'"
+    assert " #" not in raw_val, f"{context}: unquoted description contains ' #' comment delimiter"
+    assert not raw_val.startswith(("#", "- ", "? ")) and raw_val not in ("-", "?"), (
+        f"{context}: unquoted description starts with YAML indicator sequence"
+    )
+    assert not raw_val.startswith(YAML_INDICATOR_PREFIXES), (
+        f"{context}: unquoted description starts with YAML indicator char"
+    )
+
+
 def _parse_frontmatter(path: Path) -> dict[str, str]:
     text = path.read_text(encoding="utf-8")
+    assert not text.startswith("\ufeff"), f"{path}: unexpected UTF-8 BOM"
     assert text.startswith("---\n"), f"{path}: missing opening ---"
     parts = text.split("---\n", 2)
     assert len(parts) >= 3, f"{path}: missing closing ---"
@@ -37,7 +97,11 @@ def _parse_frontmatter(path: Path) -> dict[str, str]:
     for line in parts[1].splitlines():
         if ":" in line and not line.startswith((" ", "\t")):
             k, v = line.split(":", 1)
-            fm[k.strip()] = v.strip().strip('"').strip("'")
+            key = k.strip()
+            raw_val = v.strip()
+            if key == "description" and raw_val:
+                _validate_yaml_scalar(raw_val, str(path))
+            fm[key] = raw_val.strip('"').strip("'")
     return fm
 
 
@@ -154,6 +218,82 @@ class TestReticleBundle(unittest.TestCase):
         self.assertIn("navigator.clipboard.writeText", html)
         self.assertIn("execCommand", html)
         self.assertIn("aria-pressed", html)
+
+    def test_relative_markdown_links_resolve(self) -> None:
+        md_files: list[Path] = [REPO_ROOT / "README.md", REPO_ROOT / "evals" / "README.md"]
+        md_files.extend(
+            p for p in (REPO_ROOT / "plugins").rglob("*.md")
+            if not ("evals" in p.parts and "results" in p.parts)
+        )
+        skip_re = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:|#")
+        for path in sorted(md_files):
+            text = path.read_text(encoding="utf-8")
+            for link in _extract_markdown_links(text):
+                if skip_re.match(link):
+                    continue
+                target = link.split("#", 1)[0]
+                if not target:
+                    continue
+                with self.subTest(file=str(path.relative_to(REPO_ROOT)), link=link):
+                    self.assertTrue(
+                        (path.parent / target).exists(),
+                        f"{path.relative_to(REPO_ROOT)}: broken relative link {link}",
+                    )
+
+    def test_frontmatter_yaml_safety_rejects_invalid_scalars(self) -> None:
+        invalid = (
+            "Use when X #1 thing",
+            "- foo",
+            "? foo",
+            "foo:",
+            "# comment",
+            '"a" b "c"',
+            '"unterminated',
+            "'unterminated",
+            "foo: bar",
+            "[list]",
+            ",foo",
+            "]foo",
+            "}foo",
+            "foo\tbar",
+            "foo\t# bar",
+            "foo:\tbar",
+            "'it's bad'",
+            '"bad\\',
+            '"bad\\q"',
+            '"bad\\u12"',
+            '"bad\\xZZ"',
+        )
+        for sample in invalid:
+            with self.subTest(invalid=sample):
+                with self.assertRaises(AssertionError):
+                    _validate_yaml_scalar(sample, "fixture")
+
+        valid = (
+            "Use when X.",
+            '"Has: colon and # hash"',
+            "'It''s fine'",
+            '"Escaped \\"quote\\" inside"',
+            '"ok \\n \\u0041 \\x41 \\\\"',
+        )
+        for sample in valid:
+            with self.subTest(valid=sample):
+                _validate_yaml_scalar(sample, "fixture")
+
+    def test_execute_cross_model_reference_exists(self) -> None:
+        skill = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "execute" / "SKILL.md"
+        targets = {
+            link.strip().split()[0].split("#", 1)[0]
+            for link in _extract_markdown_links(skill.read_text(encoding="utf-8"))
+            if link.strip()
+        }
+        self.assertIn("references/cross-model-review.md", targets)
+        ref = REPO_ROOT / "plugins" / "reticle-workflow" / "skills" / "execute" / "references" / "cross-model-review.md"
+        self.assertTrue(ref.is_file(), f"missing reference: {ref}")
+        text = ref.read_text(encoding="utf-8")
+        for term in ("claude", "codex", "agy", "Antigravity", "--disallowedTools", "write_file(*)", "mcp(*)", "APPROVED", "REVISE", "BLOCKED", "realpath"):
+            with self.subTest(term=term):
+                self.assertIn(term, text)
 
 
 if __name__ == "__main__":
