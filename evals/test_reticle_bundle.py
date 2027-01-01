@@ -295,6 +295,38 @@ class TestReticleBundle(unittest.TestCase):
             with self.subTest(term=term):
                 self.assertIn(term, text)
 
+    def test_live_env_and_wave_preflight_guidance(self) -> None:
+        skills = REPO_ROOT / "plugins" / "reticle-workflow" / "skills"
+        execute = (skills / "execute" / "SKILL.md").read_text(encoding="utf-8")
+        debug = (skills / "debug-verify" / "SKILL.md").read_text(encoding="utf-8")
+
+        def line_starting(text: str, prefix: str) -> str:
+            matches = [line for line in text.splitlines() if line.strip().startswith(prefix)]
+            self.assertEqual(len(matches), 1, f"expected exactly one line starting with {prefix!r}")
+            return matches[0]
+
+        contracts = (
+            (
+                "execute preflight",
+                line_starting(execute, "6. **Live-env & subagent-wave preflight:**"),
+                ("opening subagent wave", "live-environment", "git remotes/auth", "clean base commit", "locks", "GPU/VRAM", "ports", "updaters", "non-interactive `sudo`/secret", "provider/quota headroom", "stop and surface"),
+            ),
+            (
+                "execute dispatch reminder",
+                line_starting(execute, "- Independent multi-task plans:"),
+                ("preflight", "before dispatching the opening wave"),
+            ),
+            (
+                "debug-verify launch preconditions",
+                line_starting(debug, "8. **Check launch preconditions & measure stalls.**"),
+                ("live-env", "git remotes/auth", "GPU", "port", "DB locks", "running updaters", "non-interactive `sudo`/credential readiness", "session lock/login state", "sample CPU and I/O deltas twice", "never kill an updater mid-flight", "re-check build ID"),
+            ),
+        )
+        for name, line, terms in contracts:
+            for term in terms:
+                with self.subTest(contract=name, term=term):
+                    self.assertIn(term, line)
+
 
 if __name__ == "__main__":
     unittest.main()
