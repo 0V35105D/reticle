@@ -4,6 +4,16 @@ This file documents notable changes to Reticle.
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-01
+
+### Added
+
+- Static bundle contract test (`test_live_env_and_wave_preflight_guidance`) in `evals/test_reticle_bundle.py` covering live-environment and opening subagent-wave preflight rules (#11, #12).
+
+### Changed
+
+- Added a 1-line live-environment and opening subagent-wave preflight check in `execute` (§1 item 6 and §2 dispatch reminder) and broadened launch precondition checks in `debug-verify` (§2 item 8) covering git remotes/auth, clean base commits, busy locks/resources/updaters, non-interactive `sudo`/secret readiness, session lock/login state, and provider/quota headroom (#11, #12).
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

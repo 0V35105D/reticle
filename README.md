@@ -2,7 +2,7 @@
 
 Reticle is a clean-room, MIT-licensed agent skill bundle for Claude Code, Antigravity, and Codex CLI. It follows three design principles: measured results over claims, structural hooks over louder prose, and strict Turn-0 token budgets.
 
-> **Reticle v0.2.0** adds a blind cross-model review and cold-inspection protocol ([`execute/references/cross-model-review.md`](plugins/reticle-workflow/skills/execute/references/cross-model-review.md)), headless-guest hook controls (`COUNCIL_GUEST`/`JURY_GUEST` and `RETICLE_DISABLE_HOOKS=1`), sharpened discovery/planning/architecture skills, and expanded static bundle checks. All 24 offline automated tests pass. Both plugins use only the Python standard library.
+> **Reticle v0.2.1** adds a 1-line live-environment and opening subagent-wave preflight check to `execute` and broadens launch preconditions in `debug-verify`, building on `v0.2.0`'s cross-model review protocol ([`execute/references/cross-model-review.md`](plugins/reticle-workflow/skills/execute/references/cross-model-review.md)) and headless-guest hook controls (`COUNCIL_GUEST`/`JURY_GUEST` and `RETICLE_DISABLE_HOOKS=1`). All 25 offline automated tests pass. Both plugins use only the Python standard library.
 
 ## Acknowledgments and prior art
 
@@ -132,7 +132,7 @@ This table summarizes every verification suite run against `reticle-workflow` an
 
 | Check | Result | Notes |
 |---|---|---|
-| Standard library unit and contract tests (`evals/`) | **24/24 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), YAML-safe frontmatter, relative Markdown link resolution, manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts (including headless-guest bypass). |
+| Standard library unit and contract tests (`evals/`) | **25/25 PASS** | Roster, line and token budgets (`~363` estimated Turn-0 tokens), YAML-safe frontmatter, relative Markdown link resolution, live-env/subagent-wave preflight contracts, manifest consistency, privacy firewall, HTML template, CLI, and 3-harness hook contracts (including headless-guest bypass). |
 | `claude plugin validate` | **3/3 PASS (0 warnings)** | Marketplace and both plugins pass with zero `ICON_MISSING` warnings. |
 | `agy plugin validate` | **PASS** | `reticle-workflow --strict` exits `0` (`0` warnings); `reticle-observer` exits `0` (1 expected note that Claude's `hooks/hooks.json` is ignored in favor of root `hooks.json`). |
 | `skillevaluator pii-scan` | **PASS** | Scans for personally identifiable information (PII): `7/7` workflow checks, `2/2` observer checks. |
